@@ -23,9 +23,11 @@ function root(t, extra = {}) {
 		wickThickness,
 		...extra,
 	};
-	const span = cfg.area / (2 * zones);
+	const length = cfg.rootLength ?? 1;
+	if (!(length > 0)) throw RangeError("蒸發器長度無效");
+	const span = cfg.area / (2 * zones * length);
 	const pipes = [true, false].map((v) => [
-		line(n / (4 * zones), 0.5, v, v ? hv : hl, cfg),
+		line(n / (4 * zones), length / 2, v, v ? hv : hl, cfg),
 		line(n / (2 * zones), 0.08, v, v ? hv : hl, cfg),
 	]);
 	const mass = { ports: zones * 4 * 0.0004, headerMetal: 0, headerCharge: 0 };

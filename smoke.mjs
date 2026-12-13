@@ -39,6 +39,23 @@ try {
 		const control = page.locator("#foil-gauge");
 		assert.equal(await control.inputValue(), "100");
 		assert.equal(await page.locator("#foil output").innerText(), "5.21×");
+		const colony = page.locator("#colony");
+		await colony.locator("summary").click();
+		for (const [k, g, count] of [
+			["pair1", "6.268×", 1],
+			["pair8", "6.299×", 8],
+			["uniform", "7.561×", 10],
+			["taper", "7.573×", 10],
+		]) {
+			await colony.locator("select").selectOption(k);
+			assert.equal(await colony.locator("strong").innerText(), g);
+			assert.equal(
+				await colony.locator('svg rect[fill="#ffb26a"]').count(),
+				count,
+			);
+		}
+		assert.match(await colony.innerText(), /20\.909/);
+		await colony.locator("summary").click();
 		const frond = page.locator("#frond");
 		await frond.locator("summary").click();
 		for (const [k, g] of [
@@ -296,7 +313,7 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 13);
+		assert.equal(await page.locator(".paper table").count(), 14);
 		assert.match(
 			await page.locator(".paper table").nth(6).innerText(),
 			/4\.649×/,
@@ -320,6 +337,10 @@ try {
 		);
 		assert.match(
 			await page.locator(".paper table").last().innerText(),
+			/7\.573×[\s\S]*6\.299×/,
+		);
+		assert.match(
+			await page.locator(".paper table").nth(12).innerText(),
 			/6\.529×[\s\S]*5\.675×/,
 		);
 		assert.match(

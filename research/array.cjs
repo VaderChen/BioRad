@@ -337,17 +337,25 @@ function solve(z, i) {
 		const evap = sat(tev);
 		// 以根部潛熱估算流量上界，再檢驗實際焓差。
 		const rate = w / hot.latent;
-		// 共用蒸發器兩側出氣。等效 1 m 寬的淺腔，保守以全流量走半寬。
+		// 共用蒸發器兩側出氣。預設 1 m 寬的淺腔，保守以全流量走半寬。
 		const gas = sat(tev - 4);
 		const zones = cfg.header?.zones ?? 1,
 			gap = cfg.header?.gap ?? 0.00192;
+		const rootLength = cfg.rootLength ?? 1;
 		const u =
 			(n * rate) /
-			(2 * zones * gas.vapor * cfg.chamber * (1 - cfg.ribFraction));
+			(2 *
+				zones *
+				gas.vapor *
+				cfg.chamber *
+				(1 - cfg.ribFraction) *
+				rootLength);
 		const diameter = (2 * cfg.chamber * gap) / (cfg.chamber + gap);
 		const reynolds = (gas.vapor * u * diameter) / 9e-6;
 		const collector =
-			(((max(96 / reynolds, 0.05) * cfg.area) / (2 * zones * diameter) + 2) *
+			(((max(96 / reynolds, 0.05) * cfg.area) /
+				(2 * zones * diameter * rootLength) +
+				2) *
 				gas.vapor *
 				u *
 				u) /

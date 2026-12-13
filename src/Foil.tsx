@@ -1,3 +1,4 @@
+import { Colony } from "./Colony";
 import { Frond } from "./Frond";
 import { Bifacial } from "./Bifacial";
 import { LoopStudy } from "./LoopStudy";
@@ -313,6 +314,7 @@ export function Foil({ lang }: { lang: number }) {
 			</p>
 			<Bifacial lang={lang} names={names} />
 			<Frond lang={lang} names={names} />
+			<Colony lang={lang} names={names} />
 			<LoopStudy lang={lang} names={names} />
 			<details id="zone-study">
 				<summary>

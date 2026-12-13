@@ -10,6 +10,8 @@ Choose a tree or panel, select a metal and a surface finish, then run the model.
 
 ## Primary comparison at 70 °C
 
+The [distributed-root study](research/COLONY.md) models ten local 70 °C sources with 0.16 m² total contact area. At 1.63785 kg the 80-panel array rejects 35.489 kW in deep space and 20.909 kW in sunlight. Its lowest ratio across four environments is 7.573× against the 100 μm reference and 1.00043× against a distributed 2 μm uniform-wall design. Only 2.75 g remain for unmodeled hardware. The demo and Paper §4.11 compare identical 64-panel arrays with one to eight loops.
+
 The [compound frond study](research/FROND.md) predicts 30.213 kW in deep space at 1.6375 kg. Across four environments its minimum net power ratio is 6.529× against the 100 μm reference and 1.032× against a separately optimized 2 μm uniform-wall array. Each arm assumes a shared 3 g deployment unit. Only 3.1 g remain in the mass budget. See the demo and Paper §4.10.
 
 The [two-sided study](research/BIFACIAL.md) models a 1.6393 kg, 32 m² radiator at 70 °C. Its minimum net power ratio against the original 100 μm reference is 6.058× with Earth flux split equally and direct sunlight on the front. Moving all Earth flux to the nanotube side reduces it to 4.953×. Coating properties and stowage are unverified. Explore the flux split in the demo and Paper §4.9.
