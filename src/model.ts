@@ -1,3 +1,4 @@
+import { nominalK } from "./root";
 import { spec, cases } from "./benchmark";
 import { evaluate } from "./elytron";
 import { botany } from "./botany";
@@ -17,7 +18,7 @@ export const defaults = {
 	levels: 5,
 	size: 20,
 	angle: 55,
-	temp: 380,
+	temp: nominalK,
 	material: 0,
 	metal: 0,
 	width: 80,

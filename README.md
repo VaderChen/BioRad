@@ -8,6 +8,10 @@ BioRad explores how leaf arrangement and heat transport affect radiation to spac
 
 Choose a tree or panel, select a metal and a surface finish, then run the model. The default runs automatically. Drag or use the arrow keys to rotate. Open **Math & physics** to highlight a leaf and check its generating equations, local frame, dimensions and ray count. Export JSON stores geometry in meters, the thermal graph, results, fiber assumptions and research notes. The independent fin study has its own download.
 
+## Nominal equilibrium
+
+The radiator root defaults to **70 °C (343.15 K)**. The 54–72 °C sensitivity range follows [H100 measurements under load](https://arxiv.org/abs/2507.16781). These were GPU readings. The root is an assumed boundary and the GPU needs a temperature difference to transfer heat through a finite resistance. The [new study](research/GPU.md) recomputes all 76 cases at matching root temperatures.
+
 ## Physics
 
 - **Single structural material.** The base, trunk, branches, joints, leaves and proposed microfibers use the same metal. Choose Al 6061-T6, Cu C11000 H01 or AISI 304. Surface finish is a separate optical assumption. Room-temperature constants are approximations across the temperature range.
@@ -16,7 +20,7 @@ Choose a tree or panel, select a metal and a surface finish, then run the model.
 - **Leaf microfibers.** Specify number density per mm², length and diameter in μm. Identical cylindrical fibers cover both faces on a square lattice. Pitch must exceed diameter. Sidewalls add geometric area. End caps replace footprints. The local cross section and mass estimate are separate from the clean-leaf power model. Fiber shadowing, temperature gradients and attachment strength remain open research questions.
 - **Inactive research inputs.** Composite matrix, reinforcement, volume fraction, layup, material mapping, anisotropic conductivity, porosity, joints, fiber distribution, orbit, aging, loads and limits are saved in the JSON research block only. Blank entries remain null. No composite mixing rule is assumed.
 
-The solid-fin model falls short of 50×. The independent 350 K tapered-fin benchmark screens bending and compares both W/kg and equal-mass power. Its results do not represent the 3D tree.
+The solid-fin model falls short of 50×. The temperature-linked tapered-fin benchmark screens bending and compares both W/kg and equal-mass power. Its results do not represent the 3D tree.
 
 ## Development
 
@@ -36,8 +40,8 @@ One grouped menu now holds 11 geometries. The six additional options are spiral 
 
 [Read or print the paper](https://vaderchen.github.io/BioRad/#paper) · [Parallel-vein verification](research/VEINS.md)
 
-At 350 K the 33.14 g thin-film heat-pipe module predicts 58.69× specific heat rejection and 1.166× total power in deep space. Nominal gains span 56.03–61.50× in W/kg. Reducing initial emittance by 0.05 brings the aged sunlit case down to 48.96×. The coating, thermal contacts and equal-mass array integration remain unverified.
+In the archived 350 K run, the 33.14 g thin-film heat-pipe module predicts 58.69× specific heat rejection and 1.166× total power in deep space. Nominal gains span 56.03–61.50× in W/kg. Reducing initial emittance by 0.05 brings the aged sunlit case down to 48.96×. The coating, thermal contacts and equal-mass array integration remain unverified.
 
 ## Return-flow dissipation and pump heat
 
-The [demo](https://vaderchen.github.io/BioRad/#demo) now includes a fixed-flow pump sensitivity calculation. [Paper §4.2](https://vaderchen.github.io/BioRad/#paper) and the [heat balance](research/RIBS.md) distinguish internal dissipation from electrical input. A passive tapered module predicts a minimum 104.00× specific gain across four nominal environments. Lowering emittance by 0.05 reduces this to 91.68×. A single module rejects 1.51× the reference watts in deep space. Equal-mass array integration remains unverified.
+The [demo](https://vaderchen.github.io/BioRad/#demo) now includes a fixed-flow pump sensitivity calculation. [Paper §4.2](https://vaderchen.github.io/BioRad/#paper) and the [heat balance](research/RIBS.md) distinguish internal dissipation from electrical input. At 70 °C, a 23.823 g passive module predicts 474.62 W in deep space versus 318.64 W for the 1.668 kg aluminum reference. That gives 1.490× total power and 104.29× specific power. The minimum across four environments is 102.07× in W/kg. Equal-mass arrays remain unverified. See [data and limitations](research/GPU.md).

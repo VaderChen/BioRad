@@ -1,27 +1,37 @@
+import { rootLabel } from "./root";
 import type { evaluate } from "./elytron";
 import { useState, useEffect } from "react";
 import { Scale, Download } from "lucide-react";
 import type { study } from "./benchmark";
 const labels = [
-	"Mass benchmark|Deep space|Eclipse|Sunlit orbit|Aged coating|Uniform fin|Leaf taper|Equal mass|Specific power gain|Equal mass gain|50× target|Upper bound|A separate 350 K study of two fins on one rail. Includes metal, rail and coating mass. Steady conduction and radiation with a 6 g bending screen. Scenario inputs are illustrative.|Root → tip|Bending|Deflection|Methods|Computing…|Download|Target outside this envelope|Temperature along the fin",
-	"質量基準測試|深空|地影|軌道日照|塗層劣化|等厚鰭片|仿葉漸薄|等質量漸薄|比散熱功率倍數|等質量功率倍數|50 倍目標|理論上限|獨立的 350 K 雙鰭片試算，質量含金屬、導熱座與塗層。求解穩態導熱與輻射，另以 6 g 檢查彎曲。環境為假設情境。|根部 → 末端|彎曲應力|撓度|計算方法|計算中…|下載|此配置的理論上限低於目標|沿鰭片的溫度",
-	"質量比較|深宇宙|食|日照|塗膜劣化|等厚フィン|葉型テーパー|同質量|比放熱量の倍率|同質量の倍率|50倍の目標|理論上限|独立した350 Kの二枚フィン計算。金属、支持部、塗膜の質量を含みます。定常伝導・放射と6 gの曲げを計算。環境は仮定値です。|根元 → 先端|曲げ応力|たわみ|計算方法|計算中…|保存|目標はこの条件の上限を超えます|フィン温度分布",
-	"질량 비교|심우주|지구 그림자|일조 궤도|코팅 열화|균일 핀|잎형 테이퍼|동일 질량|비방열량 배율|동일 질량 배율|50배 목표|이론적 상한|별도의 350 K 이중 핀 계산입니다. 금속, 레일 및 코팅 질량을 포함합니다. 정상 전도 및 복사와 6 g 굽힘을 계산합니다. 환경은 가정값입니다.|뿌리 → 끝|굽힘 응력|처짐|계산 방법|계산 중…|저장|목표가 이 조건의 상한을 초과합니다|핀 온도 분포",
+	"Mass benchmark|Deep space|Eclipse|Sunlit orbit|Aged coating|Uniform fin|Leaf taper|Equal mass|Specific power gain|Equal mass gain|50× target|Upper bound|A separate {T} study of two fins on one rail. Includes metal, rail and coating mass. Steady conduction and radiation with a 6 g bending screen. Scenario inputs are illustrative.|Root → tip|Bending|Deflection|Methods|Computing…|Download|Target outside this envelope|Temperature along the fin",
+	"質量基準測試|深空|地影|軌道日照|塗層劣化|等厚鰭片|仿葉漸薄|等質量漸薄|比散熱功率倍數|等質量功率倍數|50 倍目標|理論上限|獨立的 {T} 雙鰭片試算，質量含金屬、導熱座與塗層。求解穩態導熱與輻射，另以 6 g 檢查彎曲。環境為假設情境。|根部 → 末端|彎曲應力|撓度|計算方法|計算中…|下載|此配置的理論上限低於目標|沿鰭片的溫度",
+	"質量比較|深宇宙|食|日照|塗膜劣化|等厚フィン|葉型テーパー|同質量|比放熱量の倍率|同質量の倍率|50倍の目標|理論上限|独立した{T}の二枚フィン計算。金属、支持部、塗膜の質量を含みます。定常伝導・放射と6 gの曲げを計算。環境は仮定値です。|根元 → 先端|曲げ応力|たわみ|計算方法|計算中…|保存|目標はこの条件の上限を超えます|フィン温度分布",
+	"질량 비교|심우주|지구 그림자|일조 궤도|코팅 열화|균일 핀|잎형 테이퍼|동일 질량|비방열량 배율|동일 질량 배율|50배 목표|이론적 상한|별도의 {T} 이중 핀 계산입니다. 금속, 레일 및 코팅 질량을 포함합니다. 정상 전도 및 복사와 6 g 굽힘을 계산합니다. 환경은 가정값입니다.|뿌리 → 끝|굽힘 응력|처짐|계산 방법|계산 중…|저장|목표가 이 조건의 상한을 초과합니다|핀 온도 분포",
 ].map((s) => s.split("|"));
-export function Study({ lang, metal }: { lang: number; metal: number }) {
+export function Study({
+	lang,
+	metal,
+	source,
+}: {
+	source: number;
+	lang: number;
+	metal: number;
+}) {
 	const l = labels[lang];
 	const [index, select] = useState(0),
-		[result, set] = useState<
+		[snapshot, set] = useState<
 			ReturnType<typeof study> & { comparison: ReturnType<typeof evaluate> }
 		>();
+	const result = snapshot?.spec.source === source ? snapshot : undefined;
 	useEffect(() => {
 		const worker = new Worker(new URL("./study.worker.ts", import.meta.url), {
 			type: "module",
 		});
 		worker.onmessage = (e) => set(e.data);
-		worker.postMessage([index, metal]);
+		worker.postMessage([index, metal, source]);
 		return () => worker.terminate();
-	}, [index, metal]);
+	}, [index, metal, source]);
 	return (
 		<section className="results study" id="benchmark">
 			<h2>
@@ -42,7 +52,7 @@ export function Study({ lang, metal }: { lang: number; metal: number }) {
 					))}
 				</select>
 			</h2>
-			<p>{l[12]}</p>
+			<p>{l[12].replace("{T}", rootLabel(source))}</p>
 			{!result ? (
 				l[17]
 			) : (
@@ -98,14 +108,14 @@ export function Study({ lang, metal }: { lang: number; metal: number }) {
 											<svg viewBox="0 0 96 36" aria-hidden="true">
 												<polyline
 													points={row.profile
-														.map((t, j) => j + "," + (350 - t) * 0.29)
+														.map((t, j) => j + "," + (source - t) * 0.29)
 														.join(" ")}
 													fill="none"
 													stroke="currentColor"
 													strokeWidth="2"
 												/>
 											</svg>
-											350 → {row.tipK.toFixed(1)}
+											{source.toFixed(2)} → {row.tipK.toFixed(1)}
 										</td>
 									</tr>
 								))}
@@ -121,7 +131,8 @@ export function Study({ lang, metal }: { lang: number; metal: number }) {
 									<td>{(result.comparison.stress / 1e6).toFixed(2)}</td>
 									<td>{(result.comparison.sag * 1e3).toFixed(2)}</td>
 									<td>
-										350 → {result.comparison.frontTip.toFixed(1)} /{" "}
+										{source.toFixed(2)} →{" "}
+										{result.comparison.frontTip.toFixed(1)} /{" "}
 										{result.comparison.backTip.toFixed(1)}
 									</td>
 								</tr>

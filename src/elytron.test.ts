@@ -19,7 +19,7 @@ test("both skins have the same solution as an equal-area solid bar under symmetr
 	expect(mechanical({ ...wing, bays: 40, depth: 0.006 }).ok).toBe(false);
 });
 test("contact loss, thermal bound, mesh convergence, energy and structural screens", () => {
-	const nominal = simulate({ ...defaults, form: 8, temp: 350 });
+	const nominal = simulate({ ...defaults, form: 8 });
 	expect(nominal.screen?.ok).toBe(true);
 	const baseline = study(0);
 	expect(baseline.target).toBeCloseTo(50 * baseline.base.specific);

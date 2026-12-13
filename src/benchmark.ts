@@ -1,3 +1,4 @@
+import { nominalK } from "./root";
 import { milestones } from "./milestones";
 import { metals } from "./materials";
 // Two opposing, unit-width cantilevers on a common isothermal rail.
@@ -14,7 +15,7 @@ export const spec = {
 	acceleration: 6 * 9.80665,
 	safety: 2,
 	maxSag: 0.012,
-	source: 350,
+	source: nominalK,
 	space: 2.725,
 	sigma: 5.670374419e-8,
 };
@@ -116,8 +117,8 @@ export function solve(
 		profile: Array.from(T),
 	};
 }
-export function study(index: number, n = 96, metal = 0) {
-	const S = { ...spec, ...metals[metal] };
+export function study(index: number, n = 96, metal = 0, source = nominalK) {
+	const S = { ...spec, ...metals[metal], source };
 	const railMass = rail(S);
 	const env = cases[index];
 	const designs = [];

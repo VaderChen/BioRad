@@ -5,6 +5,7 @@ const { spec: s } = require("./elytron.json");
 const H = s.railWidth / 2;
 const { PI: pi, abs, max, min } = Math;
 function validate(p, env, m = 32, n = 48) {
+	const { hot: high = hot, cold: low = cold } = p.fluid ?? {};
 	const d = structure(p, m * 8),
 		{ L, b, r } = d,
 		{ R, h, htc, count } = p;
@@ -63,7 +64,7 @@ function validate(p, env, m = 32, n = 48) {
 		j;
 	for (j = 0; j < 60; j++) {
 		const f = flow(q, { ...p, flowFraction: frac }, d);
-		const evap = s.source - src * q;
+		const evap = (p.source ?? s.source) - src * q;
 		let net = 0,
 			conducted = 0,
 			weighted = 0,
@@ -144,8 +145,8 @@ function validate(p, env, m = 32, n = 48) {
 		remain -= local;
 	}
 	const equivalent = flow(q, { ...p, flowFraction: square }, d);
-	const liquidRate = watts / hot.latent / hot.liquid;
-	const vaporRate = watts / hot.latent / cold.vapor;
+	const liquidRate = watts / high.latent / high.liquid;
+	const vaporRate = watts / high.latent / low.vapor;
 	const liquidW =
 		liquidRate * (equivalent.liquid + hyd.evaporator + cond * hyd.condenser);
 	const vaporW = vaporRate * equivalent.gas;

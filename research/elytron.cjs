@@ -5,6 +5,7 @@ const { spec: S, cases, solve, structure } = require(
 const { fixedMass, section, mechanical, evaluate, conductionLimit } = require(
 	process.argv[2] + "/elytron.js",
 );
+S.source = 350; // 固定歷史報告邊界。
 const bound = conductionLimit();
 const scenarios = cases.map((env) => {
 	const options = [];

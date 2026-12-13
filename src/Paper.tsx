@@ -1,8 +1,9 @@
-import { moduleData } from "./returnPower";
+import { moduleAt } from "./returnPower";
+import gpu from "../research/gpu.json";
+import { rootLabel } from "./root";
+import { spec, cases } from "./benchmark";
 import { milestones } from "./milestones";
 import { Printer } from "lucide-react";
-import veins from "../research/veins.json";
-import reference from "../research/elytron.json";
 
 export const paperLabel = ["Paper", "論述", "論文", "논문"];
 const repo = "https://github.com/VaderChen/BioRad/blob/main/research/";
@@ -51,6 +52,10 @@ const refs = [
 		"US Department of Energy. Thermodynamics, Heat Transfer, and Fluid Flow. DOE-HDBK-1012/1-92.",
 		"https://www.energy.gov/sites/default/files/2026-04/DOE-HDBK-1012-92_VOL1.pdf",
 	],
+	[
+		"I. Latif et al. (2025). Cooling Matters. Fig. 4. arXiv:2507.16781.",
+		"https://arxiv.org/abs/2507.16781",
+	],
 ];
 function Eq({ n, children }: { n: number; children: string }) {
 	return (
@@ -60,13 +65,14 @@ function Eq({ n, children }: { n: number; children: string }) {
 		</div>
 	);
 }
-export function Paper({ lang }: { lang: number }) {
+export function Paper({ lang, source }: { source: number; lang: number }) {
 	const l = (en: string, zh: string, ja: string, ko: string) =>
 		[en, zh, ja, ko][lang];
-	const light = veins[1],
-		trial = veins[0],
-		deep = trial.results[0],
-		base = reference.archive[0].comparison;
+
+	const moduleData = moduleAt(source),
+		base = moduleData.results,
+		deep = base[0];
+	const ceiling = 1.021 * spec.sigma * (source ** 4 - spec.space ** 4);
 	const names = [
 		l("Deep space", "深空", "深宇宙", "심우주"),
 		l("Eclipse", "地影", "地球の影", "지구 그림자"),
@@ -78,7 +84,7 @@ export function Paper({ lang }: { lang: number }) {
 		<main className="paper">
 			<article>
 				<div className="imprint">
-					<span>BIORAD　/　BR–01　·　2026-12-13</span>
+					<span>BIORAD　/　BR–02　·　2026-12-14</span>
 					<button type="button" onClick={() => window.print()}>
 						<Printer />
 						{print}
@@ -86,11 +92,12 @@ export function Paper({ lang }: { lang: number }) {
 				</div>
 				<h1>
 					{l(
-						"Heat transport in biomimetic space radiators at 350 K",
-						"350 K 仿生太空散熱器的熱傳輸機制",
-						"350 K における生物模倣型宇宙放熱器の熱輸送",
-						"350 K 생체모방 우주 방열기의 열수송",
+						"Heat transport in biomimetic space radiators at Tᵣ",
+						"Tᵣ 仿生太空散熱器的熱傳輸機制",
+						"Tᵣ における生物模倣型宇宙放熱器の熱輸送",
+						"Tᵣ 생체모방 우주 방열기의 열수송",
 					)}
+					· {rootLabel(source)}
 				</h1>
 				<p className="credit">
 					BioRad ·{" "}
@@ -105,10 +112,10 @@ export function Paper({ lang }: { lang: number }) {
 					<h2>{l("Abstract", "摘要", "要旨", "초록")}</h2>
 					<p>
 						{l(
-							"Can distributed heat transport improve net heat rejection per unit mass? We compare solid fins and parallel veins carrying two-phase acetone under the same source temperature and envelope. A steady deep-space calculation predicts 459.29 W at 81.51 g, versus 337.04 W at 1.668 kg. The predicted specific gain is 27.89×. A thin-film variant predicts 58.69× under assumed interface conditions.",
-							"分布式供熱能否提高單位總質量的淨散熱功率？本研究固定熱源溫度及外包絡，比較實心鰭片與仿平行葉脈的丙酮兩相熱管。深空穩態模型預測，81.51 g 的葉脈方案可排出 459.29 W，1.668 kg 的基準則為 337.04 W。比散熱功率為基準的 27.89 倍，薄膜改型在假設的介面條件下則預測可達 58.69 倍。",
-							"分散熱輸送が単位質量当たりの正味放熱量を高めるかを調べた。同じ熱源温度と外形で、中実フィンと平行葉脈を模したアセトン二相熱管を比較した。深宇宙の定常計算で葉脈型は 81.51 g で 459.29 W、基準は 1.668 kg で 337.04 W となった。比放熱量は 27.89 倍であり、薄膜型は仮定した界面条件で 58.69 倍となった。",
-							"분산 열수송이 단위 총질량당 순방열량을 높이는지 조사했다. 열원 온도와 외형을 고정하고 중실 핀과 평행 잎맥을 모사한 아세톤 2상 히트파이프를 비교했다. 심우주 정상 상태에서 잎맥형은 81.51 g에 459.29 W, 기준은 1.668 kg에 337.04 W로 계산됐다. 질량당 방열량은 27.89배로 가정한 계면 조건에서 박막형은 58.69배였다.",
+							"We compare aluminum fins with a 23.823 g parallel-vein module at a prescribed root temperature. Table 2 reports the GPU load that balances passive cooling.",
+							"固定散熱器根部溫度，比較鋁鰭片與 23.823 g 平行葉脈模組。表二列出被動散熱達平衡時可承受的 GPU 熱負載。",
+							"根元温度を指定してアルミフィンと 23.823 g の平行葉脈型を比較した。表2に受動放熱と釣り合う GPU 熱負荷を示す。",
+							"기저부 온도를 지정해 알루미늄 핀과 23.823 g 평행 잎맥 모듈을 비교했다. 표 2에 수동 방열과 평형을 이루는 GPU 열부하를 제시한다.",
 						)}
 					</p>
 					<p>
@@ -144,10 +151,18 @@ export function Paper({ lang }: { lang: number }) {
 				</h3>
 				<p>
 					{l(
-						"Both systems fit 1 × 0.5 × 0.007 m with an isothermal 1 × 0.02 m source at 350 K. Two 1 mm fins extend 0.24 m from a 6 mm solid rail. The alternative uses a 0.1 mm shoe and 100 parallel tubes. Count the interface, walls, caps, wick, fluid, foil and finish. Exclude the common spacecraft heat source.",
-						"兩案外包絡均為 1 × 0.5 × 0.007 m，等溫熱源介面為 1 × 0.02 m、350 K。基準由 6 mm 厚實心座向兩側各伸出 0.24 m 長、1 mm 厚的鰭片。候選設計改用 0.1 mm 底片與 100 根平行管。總質量計入介面、管壁、端蓋、毛細芯、流體、箔片與塗層，排除共用的太空船熱源。",
-						"外形は 1 × 0.5 × 0.007 m、等温熱源は 1 × 0.02 m、350 K。基準は厚さ 6 mm の台座と両側に長さ 0.24 m、厚さ 1 mm のフィンを持つ。候補は厚さ 0.1 mm の台板と平行管 100 本を用いる。接触部、管壁、端蓋、ウィック、流体、箔、塗膜を含み、共通の熱源は除く。",
-						"외형은 1 × 0.5 × 0.007 m이며 등온 열원은 1 × 0.02 m, 350 K이다. 기준은 두께 6 mm 받침 양쪽에 길이 0.24 m, 두께 1 mm의 핀을 둔다. 후보는 0.1 mm 받침판과 평행관 100개를 쓴다. 접촉부, 관벽, 마개, 심지, 유체, 박판, 코팅을 포함하고 공통 열원은 제외한다.",
+						"Both designs share a 1 × 0.5 × 0.007 m envelope and a prescribed root Tᵣ. The 1.668 kg reference uses two 1 mm fins extending 0.24 m from a 6 mm rail. Module mass includes saddles, tubes, foil, wick, charge and coating.",
+						"兩案共用 1 × 0.5 × 0.007 m 包絡及根溫 Tᵣ。1.668 kg 基準由 6 mm 座向兩側各伸出 0.24 m 長、1 mm 厚的鰭片。模組計入管座、熱管、箔、毛細芯、工質與塗層。",
+						"外形 1 × 0.5 × 0.007 m と根元温度 Tᵣ は共通。基準は 6 mm 台座と長さ 0.24 m、厚さ 1 mm のフィン2枚で 1.668 kg。管座、管、箔、芯、流体、塗膜を含めた。",
+						"외형 1 × 0.5 × 0.007 m 및 기저 온도 Tᵣ는 같다. 기준은 6 mm 받침과 길이 0.24 m, 두께 1 mm 핀 두 개로 1.668 kg이다. 관 받침, 관, 박판, 심지, 유체, 코팅을 포함했다.",
+					)}
+				</p>
+				<p>
+					{l(
+						"The 54–72 °C sweep borrows air-cooled H100 readings under load [12]. The nominal 70 °C root is assumed. A finite thermal path requires a hotter GPU.",
+						"取氣冷 H100 負載實測範圍 54–72°C [12] 作掃描參考。70°C 為假設的額定根溫。傳熱路徑有熱阻時，供熱的 GPU 溫度須更高。",
+						"空冷 H100 の負荷時測定値 54–72 °C [12] を参照し、根元は公称 70 °C と仮定した。熱抵抗があれば GPU はさらに高温となる。",
+						"공랭 H100 부하 온도 54–72 °C [12]를 참고해 정격 기저부 온도를 70 °C로 가정했다. 열저항이 있으면 GPU 온도는 더 높다.",
 					)}
 				</p>
 				<Eq n={1}>Pₘ = Qₙₑₜ / m　　G = Pₘ / Pₘ(ref)</Eq>
@@ -199,12 +214,14 @@ export function Paper({ lang }: { lang: number }) {
 				</p>
 				<p>
 					{l(
-						"Solar, reflected solar and planetary infrared fluxes (S, Aᵣ, I) in W/m² follow Table 2. Absorptance α and emittance ε are 0.20 and 0.90, changing to 0.35 and 0.80 with aging. Each face carries 50 g/m² of finish.",
-						"太陽直射、反照與行星紅外通量（S、Aᵣ、I）見表二，單位為 W/m²。太陽吸收率 α 與紅外放射率 ε 分別為 0.20、0.90，老化後改為 0.35、0.80。兩面各計 50 g/m² 塗層。",
-						"日射、反射光、惑星赤外線（S, Aᵣ, I）は表2の通りで単位は W/m²。吸収率 α と放射率 ε は 0.20、0.90、劣化後は 0.35、0.80 とした。塗膜は各面 50 g/m²。",
-						"직사광, 반사광, 행성 적외선(S, Aᵣ, I)은 표 2에 W/m²로 표시했다. 흡수율 α와 방사율 ε는 0.20, 0.90이며 열화 후 0.35, 0.80을 썼다. 각 면의 코팅은 50 g/m²이다.",
-					)}
-				</p>
+						"Table 2 fluxes in W/m². Fin / vein optics",
+						"表二通量單位為 W/m²。鰭片／葉脈光學假設",
+						"表2の流束は W/m²。フィン／葉脈の光学特性",
+						"표 2 열유속 단위는 W/m². 핀 / 잎맥 광학 조건",
+					)}{" "}
+					(α, ε, g/m²) = (0.20, 0.90, 50) / (0.16, 0.793, 8) [9]. Δα = +0.15, Δε
+					= −0.10.
+				</p>{" "}
 				<h3>
 					2.4　
 					{l(
@@ -247,13 +264,13 @@ export function Paper({ lang }: { lang: number }) {
 				</h3>
 				<Eq n={8}>ṁ = Q / h(fg)　　Δpₘₐₓ = 2γ cos θ / rₚ</Eq>
 				<Eq n={9}>Δp = (f(D) L/Dₕ + 2)ρv²/2　　Δpʷ = μℓv(D) / K</Eq>
-				<Eq n={10}>Δpᵥ + Δpₗ + Δpʷ ≤ 0.8 Δpₘₐₓ</Eq>
+				<Eq n={10}>Δpᵥ + Δpₗ + Δpʷ ≤ 0.78 Δpₘₐₓ</Eq>
 				<p>
 					{l(
-						"Acetone transports heat through latent enthalpy h(fg) [4–8]. Young–Laplace pressure uses surface tension γ, cos θ = 0.85 and pore radius 5 μm. Darcy–Weisbach gives line losses from friction factor, length, hydraulic diameter and speed. Darcy flow through the wick uses viscosity μ, length ℓ, superficial speed and permeability K. Reserve 20% of capillary head in microgravity.",
-						"丙酮藉相變潛熱 h(fg) 輸送熱量 [4–8]。楊–拉普拉斯方程取表面張力 γ、接觸角餘弦 0.85 與孔隙半徑 5 μm。達西–魏斯巴赫式以摩擦因子、管長、水力直徑及流速估計管路壓降。毛細芯依達西定律計入黏度 μ、路徑 ℓ、表觀流速與滲透率 K。微重力下保留 20% 毛細壓力餘裕。",
-						"アセトンの潜熱 h(fg) を用いる [4–8]。ヤング・ラプラス式に表面張力 γ、cos θ = 0.85、細孔半径 5 μm を適用した。管路は摩擦係数、長さ、水力直径、流速からダルシー・ワイスバッハ式で計算し、芯は粘度 μ、距離 ℓ、見掛け流速、透過率 K からダルシー則で評価した。微小重力で毛細管圧の 20% を残す。",
-						"아세톤의 잠열 h(fg)로 열을 운반한다 [4–8]. 영–라플라스 식에 표면장력 γ, cos θ = 0.85, 기공 반경 5 μm를 썼다. 관로 손실은 마찰계수, 길이, 수력 직경, 속도로 다르시–바이스바흐 식을 적용했다. 심지에는 점도 μ, 거리 ℓ, 겉보기 속도, 투과도 K를 쓰는 다르시 법칙을 적용했다. 미세중력에서 모세관압의 20%를 남겼다.",
+						"Acetone transports heat through latent enthalpy h(fg) [4–8]. Young–Laplace pressure uses surface tension γ, cos θ = 0.85 and pore radius 5 μm. Darcy–Weisbach gives line losses from friction factor, length, hydraulic diameter and speed. Darcy flow through the wick uses viscosity μ, length ℓ, superficial speed and permeability K. Reserve 22% of capillary head in microgravity.",
+						"丙酮藉相變潛熱 h(fg) 輸送熱量 [4–8]。楊–拉普拉斯方程取表面張力 γ、接觸角餘弦 0.85 與孔隙半徑 5 μm。達西–魏斯巴赫式以摩擦因子、管長、水力直徑及流速估計管路壓降。毛細芯依達西定律計入黏度 μ、路徑 ℓ、表觀流速與滲透率 K。微重力下保留 22% 毛細壓力餘裕。",
+						"アセトンの潜熱 h(fg) を用いる [4–8]。ヤング・ラプラス式に表面張力 γ、cos θ = 0.85、細孔半径 5 μm を適用した。管路は摩擦係数、長さ、水力直径、流速からダルシー・ワイスバッハ式で計算し、芯は粘度 μ、距離 ℓ、見掛け流速、透過率 K からダルシー則で評価した。微小重力で毛細管圧の 22% を残す。",
+						"아세톤의 잠열 h(fg)로 열을 운반한다 [4–8]. 영–라플라스 식에 표면장력 γ, cos θ = 0.85, 기공 반경 5 μm를 썼다. 관로 손실은 마찰계수, 길이, 수력 직경, 속도로 다르시–바이스바흐 식을 적용했다. 심지에는 점도 μ, 거리 ℓ, 겉보기 속도, 투과도 K를 쓰는 다르시 법칙을 적용했다. 미세중력에서 모세관압의 22%를 남겼다.",
 					)}
 				</p>
 				<h3>
@@ -261,10 +278,10 @@ export function Paper({ lang }: { lang: number }) {
 				</h3>
 				<p>
 					{l(
-						"We screened 352,512 combinations of tube count, bore, wall, return count, return radius and foil thickness for the original finish. We integrated from the symmetry plane and bisected its temperature to close the 350 K source balance. We refined 30 leading designs from 8 to 256 and 512 cells. The reference uses 384 cells.",
-						"原塗層以管數、內腔半徑、壁厚、回流管數、回流半徑及箔厚組成 352,512 組候選。由對稱面積分，以二分法調整該處溫度，使熱源端回到 350 K。初篩採 8 格，前 30 組再以 256、512 格複查，基準採 384 格。",
-						"最初の塗膜では管数、内半径、肉厚、戻り管数、戻り半径、箔厚の 352,512 組を調べた。対称面から積分し、熱源が 350 K になるよう二分法で温度を求めた。8 分割の上位 30 件を 256、512 分割で再計算した。基準は 384 分割とした。",
-						"기본 코팅에서 관 수, 내반경, 관벽 두께, 회수관 수와 반경, 박판 두께의 352,512개 조합을 평가했다. 대칭면에서 적분해 열원이 350 K가 되도록 이분법으로 온도를 구했다. 8셀 상위 30개를 256셀과 512셀로 재계산했고 기준에는 384셀을 썼다.",
+						"We recomputed 19 temperatures at 1 K spacing for each environment using 384 fin cells and 64 × 96 tube and foil cells. Power changed by less than 0.01% from 32 × 48.",
+						"每個環境逐度計算 19 個溫點，基準採 384 格，管與箔採 64 × 96 格。與 32 × 48 格相比，功率差低於 0.01%。",
+						"各環境で 1 K 刻みの19点を計算した。基準は384分割、管と箔は 64 × 96 分割で、32 × 48 との差は 0.01% 未満。",
+						"환경마다 1 K 간격으로 19개 온도를 계산했다. 기준 384셀, 관과 박판 64 × 96셀에서 32 × 48셀 대비 출력 차이는 0.01% 미만이다.",
 					)}
 				</p>
 				<h2>3　{l("Results", "結果", "結果", "결과")}</h2>
@@ -288,24 +305,19 @@ export function Paper({ lang }: { lang: number }) {
 					</thead>
 					<tbody>
 						{[
-							base[0].baseline,
-							base[0].result,
-							reference.archive[1].comparison[0].result,
-							{ ...deep, mass: trial.d.mass },
+							{ ...deep.baseline, mass: 1.668 },
+							{
+								mass: gpu.mass,
+								watts: deep.watts,
+								specific: deep.watts / gpu.mass,
+							},
 						].map((x, i) => (
-							<tr key={x.watts}>
-								<th scope="row">
+							<tr key={x.mass}>
+								<th>
 									{
 										[
-											l("Solid fin", "等厚鰭片", "等厚フィン", "등두께 핀"),
-											l("Light shell", "輕量鞘翅", "軽量外殻", "경량 셸"),
-											l(
-												"Equal-mass shell",
-												"等質量鞘翅",
-												"等質量外殻",
-												"동일 질량 셸",
-											),
-											l("Veins", "平行葉脈", "平行葉脈", "평행 잎맥"),
+											l("Fin", "鰭片", "フィン", "핀"),
+											l("Veins", "葉脈", "葉脈", "잎맥"),
 										][i]
 									}
 								</th>
@@ -317,14 +329,6 @@ export function Paper({ lang }: { lang: number }) {
 						))}
 					</tbody>
 				</table>
-				<p>
-					{l(
-						"The selected tube has a 1 mm vapor radius, 15 μm wall, two 120 μm return radii and 5 μm foil. Capillary utilization is 73.4%. The edge and midpoint reach 344.0 and 332.5 K. Refining the grid changes power by less than 0.001%.",
-						"入選管的蒸氣腔半徑為 1 mm，管壁厚 15 μm，兩條回流管各有 120 μm 內半徑，箔厚 5 μm。毛細壓力使用率為 73.4%。管旁及跨中分別為 344.0、332.5 K。網格加密後功率變化小於 0.001%。",
-						"選定案の蒸気半径は 1 mm、肉厚は 15 μm、戻り管2本の各内半径は 120 μm、箔厚は 5 μm である。毛細管圧の使用率は 73.4%。管側は 344.0 K、中央は 332.5 K となった。格子細分化による出力変化は 0.001% 未満だった。",
-						"선정안의 증기 반경은 1 mm, 벽 두께는 15 μm, 두 회수관의 내반경은 각각 120 μm, 박판 두께는 5 μm이다. 모세관압 사용률은 73.4%이다. 관 옆은 344.0 K, 중앙은 332.5 K이며 격자 세분화 후 출력 변화는 0.001% 미만이다.",
-					)}
-				</p>
 				<table>
 					<caption>
 						{l(
@@ -340,79 +344,58 @@ export function Paper({ lang }: { lang: number }) {
 							<th>S / Aᵣ / I</th>
 							<th>{l("Fin", "鰭片", "フィン", "핀")} W</th>
 							<th>{l("Veins", "葉脈", "葉脈", "잎맥")} W</th>
+							<th>Q/Qref</th>
 							<th>G</th>
 						</tr>
 					</thead>
 					<tbody>
-						{trial.results.map((x, i) => {
-							const { env, baseline } = base[i];
+						{base.map((x, i) => {
+							const env = cases[i],
+								baseline = x.baseline;
 							return (
 								<tr key={x.id}>
 									<th scope="row">{names[i]}</th>
 									<td>{[env.solar, env.albedo, env.ir].join("/")}</td>
 									<td>{baseline.watts.toFixed(2)}</td>
 									<td>{x.watts.toFixed(2)}</td>
+									<td>{(x.watts / baseline.watts).toFixed(3)}</td>
 									<td>{x.gain.toFixed(2)}</td>
 								</tr>
 							);
 						})}
 					</tbody>
 				</table>
-				<h3>3.1　{l("Thin-film variant", "薄膜改型", "薄膜型", "박막형")}</h3>
-				<p>
-					{l(
-						"For a second search we adopted the optical values α = 0.16 and ε = 0.793 reported for an AZO metasurface with a UV reflector [9]. We assume 8 g/m² per face and the same aging increments as before (+0.15, −0.10). These properties have yet to be measured together on this foil.",
-						"第二輪採用含紫外反射層的摻鋁氧化鋅（AZO）超表面量測值 α = 0.16、ε = 0.793 [9]。假設每面 8 g/m²，老化時沿用相同變化量（+0.15、−0.10）。這些參數尚未在本設計的同一箔材上共同量測。",
-						"紫外反射層付き AZO メタ表面の実測値 α = 0.16、ε = 0.793 を用いた [9]。各面 8 g/m²、劣化量は同じ（+0.15、−0.10）と仮定した。本設計の箔でこれらを同時には測定していない。",
-						"자외선 반사층이 있는 AZO 메타표면의 측정값 α = 0.16, ε = 0.793을 사용했다 [9]. 각 면은 8 g/m², 열화 변화량은 +0.15, −0.10으로 가정했다. 이 박판에서 함께 측정된 값은 아니다.",
-					)}
-				</p>
-				<p>
-					{l(
-						"Among 137,592 variants we ranked the lowest gain across all four cases. The selected 33.14 g module has 68 tubes of vapor radius 0.90 mm, 13 μm walls, two 130 μm return radii, 4.5 μm foil and a 25 μm shoe with curved saddles. A separate 8,192-cell finite-volume solution agrees within 0.001%.",
-						"細搜 137,592 組，以四種情境中的最低 G 排序。入選模組重 33.14 g，含 68 根蒸氣腔半徑 0.90 mm 的管件，壁厚 13 μm，雙回流管內半徑各 130 μm，箔厚 4.5 μm，底片厚 25 μm 並附弧形管座。另以 8,192 格有限體積法複算，功率差低於 0.001%。",
-						"137,592 組を4条件での最小 G で評価した。33.14 g の候補は蒸気半径 0.90 mm の管 68 本、肉厚 13 μm、戻り管2本の各内半径 130 μm、箔厚 4.5 μm、曲面受け付き台板 25 μm を用いる。8,192 セルの有限体積法との差は 0.001% 未満だった。",
-						"137,592개 조합을 네 조건의 최소 G로 평가했다. 33.14 g 모듈은 증기 반경 0.90 mm인 관 68개, 관벽 13 μm, 회수관 2개의 각 내반경 130 μm, 박판 4.5 μm, 곡면 받침이 있는 기판 25 μm를 쓴다. 8,192셀 유한체적법과의 차이는 0.001% 미만이다.",
-					)}
-				</p>
 				<table>
 					<caption>
 						{l(
-							"Table 3. Thin film and ideal scaling",
-							"表三　薄膜模組與理想擴展",
-							"表3　薄膜型と理想的な拡張",
-							"표 3　박막형과 이상적 확장",
-						)}
+							"Table 3. Passive equilibrium load",
+							"表三　被動散熱平衡負載",
+							"表3　受動放熱の平衡負荷",
+							"표 3　수동 방열 평형 부하",
+						)}{" "}
+						(W)
 					</caption>
 					<thead>
 						<tr>
-							<th>{l("Case", "情境", "条件", "조건")}</th>
-							<th>W</th>
-							<th>W/kg</th>
-							<th>G</th>
-							<th>50 Q / Q(ref)</th>
+							<th>Tᵣ °C</th>
+							{names.map((x) => (
+								<th key={x}>{x}</th>
+							))}
 						</tr>
 					</thead>
 					<tbody>
-						{light.results.map((x, i) => (
-							<tr key={x.id}>
-								<th scope="row">{names[i]}</th>
-								<td>{x.watts.toFixed(2)}</td>
-								<td>{x.specific.toFixed(1)}</td>
-								<td>{x.gain.toFixed(2)}</td>
-								<td>{(50 * x.powerFraction).toFixed(2)}</td>
-							</tr>
-						))}
+						{gpu.rows
+							.filter((x) => [54, 60, 65, 70, 72, moduleData.c].includes(x.c))
+							.map((row) => (
+								<tr key={row.c}>
+									<th>{row.c}</th>
+									{row.results.map((x) => (
+										<td key={x.id}>{x.watts.toFixed(2)}</td>
+									))}
+								</tr>
+							))}
 					</tbody>
 				</table>
-				<p>
-					{l(
-						"A single module rejects 16.6% more deep-space heat. The last column assumes 50 independent modules totaling 1.657 kg within the 1.668 kg allowance. Footprint grows from 0.5 to 25 m² and requires 50 source contacts at 350 K. Just 10.86 g remains for integration. Shared heat distribution, deployment and mutual shading have not been solved.",
-						"單模組在深空的總功率增加 16.6%。末欄假定 50 個獨立模組共重 1.657 kg，落在 1.668 kg 預算內。展開面積由 0.5 增至 25 m²，需 50 個 350 K 供熱介面。整合僅餘 10.86 g，共用熱分配、展開機構與相互遮蔽尚未解決。",
-						"単体の深宇宙放熱量は 16.6% 増えた。最終列は独立した 50 台で計 1.657 kg を仮定する。面積は 0.5 から 25 m² に増え、350 K の熱源接点が 50 個必要となる。1.668 kg のうち統合に残るのは 10.86 g であり、共通の熱分配、展開機構、相互遮蔽は未解決である。",
-						"단일 모듈의 심우주 총방열량은 16.6% 증가했다. 마지막 열은 독립 모듈 50개가 총 1.657 kg인 경우이다. 면적은 0.5에서 25 m²로 늘고 350 K 열원 접점 50개가 필요하다. 1.668 kg 중 통합에 남는 질량은 10.86 g이다. 공통 열분배, 전개 장치와 상호 차폐는 미해결이다.",
-					)}
-				</p>
 				<h2>
 					4　
 					{l(
@@ -425,26 +408,10 @@ export function Paper({ lang }: { lang: number }) {
 				<Eq n={11}>Q ≤ σAₑₙᵥ(T⁴ − T₀⁴)　　m₅₀ ≤ Q / (50 Pₘ(ref))</Eq>
 				<p>
 					{l(
-						"The outer blackbody area of 1.021 m² bounds passive far-field emission at 868.78 W. A 50× gain would require at most 85.99 g. The selected finish alone weighs 37.80 g. The predicted 27.89× gain includes a lighter interface and phase change. Total power rises by 36.3%.",
-						"外包絡面積為 1.021 m²。以全黑體估算，被動遠場放射上限為 868.78 W。若要達到 50 倍，總質量最多為 85.99 g，其中原葉脈案的塗層重 37.80 g。27.89 倍的比功率增益包含底座減重與相變傳熱的影響，總功率增加 36.3%。",
-						"外包面積 1.021 m² の黒体を仮定すると受動遠方放射は最大 868.78 W である。50 倍には総質量 85.99 g 以下が必要だが、塗膜のみで 37.80 g ある。27.89 倍には台座の軽量化と相変化が寄与し、総放熱量の増加は 36.3% である。",
-						"외피 면적 1.021 m²를 흑체로 보면 수동 원거리 복사의 상한은 868.78 W이다. 50배에는 총질량 85.99 g 이하가 필요하지만 코팅만 37.80 g이다. 27.89배에는 받침 경량화와 상변화 효과가 포함된다. 총방열량은 36.3% 증가했다.",
-					)}
-				</p>
-				<p>
-					{l(
-						"The effective interface coefficient of 20 kW/(m²·K) is assumed. At 10 the edge falls below the 340 K property range. A periodic array omits end effects, multiple reflections and tube emission. Joint strength, wick dryout, foil properties, thermal cycling, punctures and orbital transients require validation.",
-						"等效介面熱傳係數假設為 20 kW/(m²·K)，降至 10 時管旁溫度已低於物性取樣下限 340 K。週期陣列忽略邊界效應、多重反射與管壁放射。接頭強度、毛細芯乾涸、薄箔物性、熱循環、穿孔及軌道暫態仍待驗證。",
-						"界面熱伝達率は 20 kW/(m²·K) と仮定した。10 では管側温度が物性範囲の下限 340 K を下回る。周期配列は端部、多重反射、管の放射を無視した。接合強度、ドライアウト、箔の物性、熱サイクル、穿孔、軌道上の過渡応答は未検証である。",
-						"계면 열전달계수는 20 kW/(m²·K)로 가정했다. 10에서는 관 옆 온도가 물성 범위 하한 340 K 아래로 내려간다. 주기 배열에서 끝단 효과, 다중 반사와 관 복사를 제외했다. 접합 강도, 심지 건조, 박판 물성, 열주기, 천공, 궤도 과도응답은 검증이 필요하다.",
-					)}
-				</p>
-				<p>
-					{l(
-						"Lowering initial thin-film emittance by 0.05 reduces aged sunlit G to 48.96. At 10 g/m² per face, calculated deflection exceeds 12 mm. The 50× result depends on both the optical and structural assumptions.",
-						"若薄膜初始放射率低 0.05，老化日照下的 G 降至 48.96。若每面增重至 10 g/m²，計算撓度超過 12 mm。因此能否維持 50 倍，同時取決於光學與結構假設。",
-						"薄膜の初期放射率を 0.05 下げると劣化日照時の G は 48.96 となる。各面 10 g/m² ではたわみが 12 mm を超える。50 倍の予測は光学と構造の仮定に依存する。",
-						"박막 초기 방사율이 0.05 낮아지면 열화 후 일조 조건의 G는 48.96으로 떨어진다. 각 면이 10 g/m²이면 처짐은 12 mm를 넘는다. 50배 예측은 광학 및 구조 가정에 의존한다.",
+						"The 1.021 m² blackbody bound assumes no surface hotter than the root. Table 4 gives mass limits at that bound and at the computed output. Contact conductance, coating, charge distribution, shell strength and deployment need validation.",
+						"黑體上限假設 1.021 m² 包絡表面均不超過根溫。表四分別列出此上限及模擬輸出下容許的質量。接觸熱導、塗層、充液分布、薄殼強度及展開仍待驗證。",
+						"表4では 1.021 m² の黒体上限と計算出力での質量限界を示す。表面は根元以下と仮定した。接触熱伝達、塗膜、液分布、強度、展開は未検証。",
+						"표 4는 표면이 기저부 이하일 때 1.021 m² 흑체 상한과 계산 출력의 질량 한계를 제시한다. 접촉 열전달, 코팅, 액체 분포, 강도, 전개는 검증이 필요하다.",
 					)}
 				</p>
 				<h3>
@@ -459,47 +426,31 @@ export function Paper({ lang }: { lang: number }) {
 				<table>
 					<caption>
 						{l(
-							"Table 4. Deep-space requirements at 350 K",
-							"表四　350 K 深空設計門檻",
-							"表4　350 K の深宇宙条件",
-							"표 4　350 K 심우주 조건",
+							"Table 4. Deep-space requirements at Tᵣ",
+							"表四　Tᵣ 深空設計門檻",
+							"表4　Tᵣ の深宇宙条件",
+							"표 4　Tᵣ 심우주 조건",
 						)}
 					</caption>
 					<thead>
 						<tr>
 							<th>G</th>
 							<th>W/kg</th>
-							<th>868.78 W</th>
-							<th>393.05 W</th>
+							<th>{ceiling.toFixed(2)} W</th>
+							<th>{deep.watts.toFixed(2)} W</th>
 						</tr>
 					</thead>
 					<tbody>
-						{milestones(
-							base[0].baseline.specific,
-							2 *
-								(0.5 + 0.007 * 1.5) *
-								reference.spec.sigma *
-								reference.spec.source ** 4,
-						).map((row) => (
+						{milestones(deep.baseline.specific, ceiling).map((row) => (
 							<tr key={row.gain}>
 								<th scope="row">{row.gain}×</th>
 								<td>{row.target.toFixed(1)}</td>
 								<td>{(1000 * row.maxMass).toFixed(2)} g</td>
-								<td>
-									{((1000 * light.results[0].watts) / row.target).toFixed(2)} g
-								</td>
+								<td>{((1000 * deep.watts) / row.target).toFixed(2)} g</td>
 							</tr>
 						))}
 					</tbody>
 				</table>
-				<p>
-					{l(
-						"The last two columns give maximum module mass at the blackbody ceiling and at the current predicted power. The Table 3 design passes only the first stage under nominal assumptions. At 200× the current output allows less mass than the tube walls and foil combined.",
-						"末兩欄分別為黑體上限與目前預測功率下容許的最大模組質量。表三的設計在名義條件下僅通過第一階段。若功率不變，200 倍的質量預算已低於管壁與箔片的合計重量。",
-						"右2列は黒体上限と現状の出力で許される最大質量を示す。表3の公称条件で通過するのは第1段階のみである。現状の出力では 200 倍の質量上限は管壁と箔の合計より小さい。",
-						"마지막 두 열은 흑체 상한과 현재 예측 출력에서 허용되는 최대 질량이다. 표 3의 명목 조건에서 첫 단계만 통과한다. 현재 출력에서 200배의 허용 질량은 관벽과 박판의 합보다 작다.",
-					)}
-				</p>
 				<h3>
 					4.2　
 					{l(
@@ -509,14 +460,7 @@ export function Paper({ lang }: { lang: number }) {
 						"테이퍼 관과 가압 환류 발열",
 					)}
 				</h3>
-				<p>
-					{l(
-						"An extension replaces the continuous shoe with separate saddles. Wall thickness decreases from 12.3 to 2.1 μm along 104 tubes. The wick is 30 μm at the evaporator and 10.5 μm at the condenser. Unlike Tables 1–3, Table 5 includes tube emission and diffuse reflections between foil and tube. The coating and contact properties are assumed.",
-						"延伸試算改用獨立弧形管座，104 根熱管的壁厚由 12.3 漸減至 2.1 μm。蒸發段與冷凝段的毛細芯分別厚 30、10.5 μm。表五在表一至三的方法上加入管壁放射，以及箔片與管壁間的漫反射。塗層及接觸物性仍為假設。",
-						"延長解析では独立した管受けを用い、104 本の肉厚を 12.3 から 2.1 μm に減らした。芯は蒸発部 30 μm、凝縮部 10.5 μm。表5では表1〜3の方法に管放射と箔・管間の拡散反射を加えた。塗膜および接触特性は仮定値である。",
-						"확장 해석은 독립 받침과 관 104개를 쓰며 벽 두께는 12.3에서 2.1 μm로 줄어든다. 증발부와 응축부 심지는 각각 30, 10.5 μm이다. 표 5에는 표 1~3의 방법에 관 복사와 박판과 관 사이의 난반사를 추가했다. 코팅과 접촉 특성은 가정값이다.",
-					)}
-				</p>
+				<p>104 × Ø 1.652 mm · t₀ → t₁ = 12.3 → 2.1 μm · h = 20 kW/(m²·K)</p>{" "}
 				<Eq n={12}>t(x) = t₁ + (t₀ − t₁)(1 − x/L)ⁿ　　n = 1.75</Eq>
 				<Eq n={13}>Jᵢ = εᵢσ(Tᵢ⁴ − T₀⁴) + (1 − εᵢ) Σⱼ Fᵢⱼ Jⱼ</Eq>
 				<p>
@@ -568,21 +512,14 @@ export function Paper({ lang }: { lang: number }) {
 						))}
 					</tbody>
 				</table>
-				<p>
-					{l(
-						"At 2 kPa, 30% efficiency, 0.5 W fixed load and 5 g added mass, the deep-space example draws 0.510 W. Specific gain drops to 87.10×. Even without a pump, a 0.05 reduction in emittance lowers the worst gain to 91.68×. The nominal 100× result is conditional. One module rejects 1.51× the reference watts in deep space. A full array is unverified.",
-						"以壓升 2 kPa、效率 30%、固定耗電 0.5 W、附加質量 5 g 為例，深空泵浦輸入為 0.510 W，比功率增益降至 87.10 倍。即使無泵，放射率降低 0.05 也會使最差情境降至 91.68 倍。100 倍是附條件的名義比功率結果。單模組深空總功率為基準的 1.51 倍，完整陣列尚未驗證。",
-						"昇圧 2 kPa、効率 30%、固定負荷 0.5 W、追加質量 5 g の例では深宇宙での入力は 0.510 W、比放熱量は 87.10 倍に下がる。受動時も放射率が 0.05 低下すると最低 91.68 倍となる。100 倍は条件付きの比放熱量である。単体の深宇宙放熱量は 1.51 倍で、全体構成は未検証である。",
-						"압력 상승 2 kPa, 효율 30%, 고정 부하 0.5 W, 추가 질량 5 g이면 심우주에서 입력은 0.510 W이고 질량당 배율은 87.10으로 낮아진다. 수동 상태도 방사율이 0.05 낮으면 최저 91.68배이다. 100배는 조건부 질량당 수치다. 단일 모듈 심우주 총방열량은 1.51배이고 전체 배열은 미검증이다.",
-					)}
-				</p>
 				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
+				<Eq n={17}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
 				<p>
 					{l(
-						"The simulation favors short conduction paths with distributed phase change. Measuring the combined mass, emittance and contact conductance of a coated foil coupon is the next test. These estimates provide no flight qualification.",
-						"在上述假設下，縮短箔片導熱距離並以兩相流分布供熱可提高比散熱功率。下一步應在同一塗層箔片試件量測面密度、放射率及接觸熱導。模擬結果尚不足以證明飛行適用性。",
-						"本条件では短い伝導経路と分散相変化が比放熱量を高めた。次に同じ塗装箔で面密度、放射率、接触熱コンダクタンスを測定する必要がある。飛行適合性は未確認である。",
-						"가정한 조건에서는 짧은 전도 거리와 분산 상변화가 질량당 방열량을 높였다. 동일한 코팅 박판 시편에서 면밀도, 방사율과 접촉 열전도도를 측정해야 한다. 비행 적합성은 확인되지 않았다.",
+						"A warmer root increases modeled rejection across all four cases. Equilibrium requires matching the load in Eq. 17. Specific gain alone cannot establish equal-mass system performance.",
+						"四種環境的模型均顯示提高根溫可增加散熱量。平衡仍須滿足式（17）的熱負載條件。比功率增益無法單獨證明等總質量系統的效能。",
+						"全条件で根元温度とともに放熱量が増加した。平衡には式（17）が必要で、比出力だけでは同質量システムの性能は示せない。",
+						"모든 조건에서 기저 온도가 높아지면 방열량이 증가했다. 평형은 식 (17)을 만족해야 하며 비출력만으로 동일 질량 시스템의 성능을 입증할 수 없다.",
 					)}
 				</p>
 				<h2>
@@ -595,27 +532,20 @@ export function Paper({ lang }: { lang: number }) {
 				</h2>
 				<p>
 					{l(
-						"Fixed study data, independent of demo controls.",
-						"本頁採用固定研究資料，不隨演示參數變動。",
-						"デモの設定とは独立した固定データを用いた。",
-						"시연 설정과 독립적인 고정 연구 자료를 사용했다.",
+						"Only root temperature follows the demo.",
+						"僅根溫與演示連動。",
+						"根元温度のみデモと連動。",
+						"기저 온도만 데모와 연동된다.",
 					)}
 				</p>
 				<div className="sources">
-					{[
-						"RIBS.md",
-						"ribs.json",
-						"axial.cjs",
-						"VEINS.md",
-						"veins.cjs",
-						"veins.json",
-						"ELYTRON.md",
-						"elytron.json",
-					].map((file) => (
-						<a key={file} href={repo + file}>
-							{file} ↗
-						</a>
-					))}
+					{["GPU.md", "gpu.json", "gpu.cjs", "ribs.cjs", "axial.cjs"].map(
+						(file) => (
+							<a key={file} href={repo + file}>
+								{file} ↗
+							</a>
+						),
+					)}
 				</div>
 				<h2>{l("References", "參考文獻", "参考文献", "참고문헌")}</h2>
 				<ol>

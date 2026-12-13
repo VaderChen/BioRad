@@ -3,12 +3,11 @@ const { spec: s, archive } = require("./elytron.json");
 const cases = archive[0].comparison;
 const [cold, , hot] = require("./acetone.json");
 const { PI: pi, sqrt, max, min } = Math;
-const H = s.railWidth / 2,
-	phi = 0.7,
-	ta = 5e-6;
+const H = s.railWidth / 2;
 const disk = (r) => pi * r * r;
 const ring = (r, t) => disk(r) - disk(r - t);
 function structure(p, n = 24) {
+	const { phi = 0.7, ta = 5e-6 } = p;
 	const { count, R, h, a, paths, root, tip, wc, coat, shoe, saddle } = p;
 	const pitch = s.width / count,
 		b = pitch / 2 - R,
@@ -24,6 +23,9 @@ function structure(p, n = 24) {
 		2 * R + shoe > 0.007 ||
 		outer * 2 > r ||
 		(r - outer) * Math.sin(pi / paths) < outer ||
+		phi <= 0 ||
+		phi >= 1 ||
+		ta <= 0 ||
 		wc < 10e-6
 	)
 		return;
@@ -130,23 +132,25 @@ function structure(p, n = 24) {
 	};
 }
 function flow(q, p, d) {
+	const { hot: high = hot, cold: low = cold, muL = 0.00022 } = p.fluid ?? {};
+	const { phi = 0.7, ta = 5e-6 } = p;
 	const { r, L } = d,
 		{ a, paths, wc, R, tip } = p;
-	const mdot = q / hot.latent;
-	const liquidSpeed = mdot / (hot.liquid * paths * disk(a));
+	const mdot = q / high.latent;
+	const liquidSpeed = mdot / (high.liquid * paths * disk(a));
 	const Ag = disk(r) - paths * disk(a + ta),
 		dh = (2 * Ag) / (pi * (r + paths * (a + ta)));
-	const gasSpeed = mdot / (cold.vapor * Ag);
+	const gasSpeed = mdot / (low.vapor * Ag);
 	const drop = (rho, mu, v, D) =>
 		(32 * mu * v * (H + L * (p.flowFraction ?? 1))) / D ** 2 + rho * v * v;
-	const liquid = drop(hot.liquid, 0.00022, liquidSpeed, 2 * a);
-	const gas = drop(cold.vapor, 9e-6, gasSpeed, dh);
+	const liquid = drop(high.liquid, muL, liquidSpeed, 2 * a);
+	const gas = drop(low.vapor, 9e-6, gasSpeed, dh);
 	const radial = (w, length, radius, pore) =>
-		(0.00022 * mdot * pi * radius) /
-		(2 * hot.liquid * w * ((phi * pore ** 2) / 16) * length * paths ** 2);
+		(muL * mdot * pi * radius) /
+		(2 * high.liquid * w * ((phi * pore ** 2) / 16) * length * paths ** 2);
 	const evaporator = radial(30e-6, H, r, 5e-6);
 	const condenser = radial(wc, L, R - tip - wc, min(5e-6, wc / 4));
-	const cap = (2 * hot.tension * 0.85) / 5e-6;
+	const cap = (2 * high.tension * 0.85) / 5e-6;
 	return {
 		liquid,
 		gas,
@@ -154,10 +158,10 @@ function flow(q, p, d) {
 		condenser,
 		cap,
 		ratio: (gas + liquid + evaporator + condenser) / cap,
-		gasRe: (cold.vapor * gasSpeed * dh) / 9e-6,
-		liquidRe: (hot.liquid * liquidSpeed * 2 * a) / 0.00022,
+		gasRe: (low.vapor * gasSpeed * dh) / 9e-6,
+		liquidRe: (high.liquid * liquidSpeed * 2 * a) / muL,
 		gasSpeed,
-		dT: (gas * hot.T * (1 / cold.vapor - 1 / hot.liquid)) / hot.latent,
+		dT: (gas * high.T * (1 / low.vapor - 1 / high.liquid)) / high.latent,
 	};
 }
 function geometry(p, d, n) {
@@ -227,7 +231,7 @@ function solve(p, d, env, n = 32, g = geometry(p, d, n)) {
 	// 內部交換在週期總能量式中相消，外來通量依投影寬度分配。
 	for (; j < 60; j++) {
 		const f = flow(q, p, d);
-		wall = s.source - common * q - f.dT;
+		wall = (p.source ?? s.source) - common * q - f.dT;
 		edge = wall - wrap * film;
 		let sum = 0;
 		for (let i = 0; i < n; i++) sum += dx * (1 - F[i]) * e * black(T[i]);

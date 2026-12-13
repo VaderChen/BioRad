@@ -10,4 +10,5 @@ def saturation(t):
                 latent=prop("H", 1)-prop("H"), tension=prop("I"))
 
 
-print(json.dumps([saturation(t) for t in (340, 345, 350)], indent=2))
+if __name__ == "__main__":
+    print(json.dumps([saturation(t) for t in (340, 345, 350)], indent=2))

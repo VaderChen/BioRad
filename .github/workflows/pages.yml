@@ -16,6 +16,9 @@ jobs:
       - run: npm test
       - run: node research/check-veins.cjs
       - run: node research/rib-report.cjs --check
+      - run: |
+          npx tsc --ignoreConfig --target es2022 --module commonjs --outDir "$RUNNER_TEMP/gpu" --skipLibCheck src/benchmark.ts
+          node research/gpu.cjs "$RUNNER_TEMP/gpu" --check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke

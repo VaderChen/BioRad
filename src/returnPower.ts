@@ -1,15 +1,23 @@
-import study from "../research/ribs.json";
-import reference from "../research/elytron.json";
-export const moduleData = study.best;
+import study from "../research/gpu.json";
+import { nominalK } from "./root";
+export function moduleAt(source: number) {
+	const row = study.rows.find((x) => x.source === source);
+	if (!row) throw new RangeError("無對應的根部溫度資料");
+	return row;
+}
 export const examplePump = {
 	pressure: 2000,
 	efficiency: 30,
 	idle: 0.5,
 	grams: 5,
 };
-export function returnPower(i: number, pump?: typeof examplePump) {
-	const data = moduleData.results[i];
-	const baseline = reference.archive[0].comparison[i].baseline;
+export function returnPower(
+	i: number,
+	pump?: typeof examplePump,
+	source = nominalK,
+) {
+	const data = moduleAt(source).results[i];
+	const baseline = data?.baseline;
 	if (!data) throw new RangeError("環境索引錯誤");
 	if (
 		pump &&
@@ -26,7 +34,7 @@ export function returnPower(i: number, pump?: typeof examplePump) {
 	// 泵的機械輸出最終也會耗散。系統邊界只計外來電力一次。
 	const driveLoss = electrical - hydraulic;
 	const watts = data.emitted - data.absorbed - electrical;
-	const mass = moduleData.d.mass + (pump?.grams ?? 0) / 1000;
+	const mass = study.mass + (pump?.grams ?? 0) / 1000;
 	const specific = watts / mass;
 	return {
 		data,

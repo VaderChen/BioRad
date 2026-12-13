@@ -1,3 +1,4 @@
+import { kelvin, root, rootLabel } from "./root";
 import { ReturnPanel } from "./ReturnPanel";
 import { Paper, paperLabel } from "./Paper";
 import { forms, catalog, groups } from "./botany";
@@ -153,7 +154,9 @@ function App() {
 					JSON.stringify(
 						{
 							baseMaterial: metals[p.metal],
-							version: 4,
+							version: 5,
+							rootTemperatureC: Math.round(p.temp - 273.15),
+							rootTemperatureK: p.temp,
 							research: archive(future),
 							geometryName: p.tree ? forms[p.form] : "panel",
 							needleDiameterUnit: "mm",
@@ -245,7 +248,7 @@ function App() {
 				</nav>
 			</header>
 			{paper ? (
-				<Paper lang={i} />
+				<Paper source={p.temp} lang={i} />
 			) : (
 				<main id="sim">
 					<div className="intro">
@@ -374,7 +377,43 @@ function App() {
 											))}
 										</select>
 									</label>
-									{slider("temp", 12, 200, 600, "K")}
+									<label>
+										{
+											[
+												"Radiator root",
+												"散熱器根部",
+												"放熱器の根元",
+												"방열기 기저부",
+											][i]
+										}
+										<output>{rootLabel(p.temp)}</output>
+										<input
+											id="root-temperature"
+											type="range"
+											min={root.min}
+											max={root.max}
+											step={1}
+											value={Math.round(p.temp - 273.15)}
+											style={{
+												background: `linear-gradient(to right,#53ddc3 ${(100 * (p.temp - kelvin(root.min))) / (root.max - root.min)}%,#304051 0)`,
+											}}
+											onChange={(e) =>
+												change({ temp: kelvin(e.target.valueAsNumber) })
+											}
+										/>
+										<small>
+											54–72 °C ·{" "}
+											{
+												[
+													"Nominal equilibrium",
+													"額定平衡溫度",
+													"設計平衡温度",
+													"설계 평형 온도",
+												][i]
+											}{" "}
+											70 °C
+										</small>
+									</label>
 									<button
 										type="button"
 										className="run"
@@ -450,8 +489,8 @@ function App() {
 									mass={r?.network.mass}
 								/>
 							)}
-							<Study lang={i} metal={p.metal} key={p.metal} />
-							<ReturnPanel lang={i} />
+							<Study source={p.temp} lang={i} metal={p.metal} key={p.metal} />
+							<ReturnPanel source={p.temp} lang={i} />
 							<Future lang={i} values={future} set={store} />
 						</>
 					)}

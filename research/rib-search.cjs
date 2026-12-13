@@ -5,13 +5,13 @@ function assess(p, n = 8, panels = 32) {
 	if (!d || d.usage > 0.95) return;
 	const g = geometry(p, d, n),
 		results = [];
-	for (const { env, baseline } of cases) {
+	for (const { env, baseline } of p.conditions ?? cases) {
 		const z = solve(p, d, env, n, g);
 		if (
 			!(
 				z.residual < 1e-7 &&
 				z.flow.ratio <= 0.78 &&
-				z.wall >= 340.2 &&
+				z.wall >= (p.fluid?.cold.T ?? 340) + 0.2 &&
 				z.flow.gasRe < 1900 &&
 				z.flow.liquidRe < 1900 &&
 				z.watts >= baseline.watts
@@ -67,10 +67,10 @@ function point(i) {
 		htc: 20000,
 	};
 }
-function search(total) {
+function search(total, generate = point) {
 	const pool = [];
 	for (let i = 1; i <= total; i++) {
-		const x = assess(point(i));
+		const x = assess(generate(i));
 		if (x) pool.push(x);
 	}
 	const candidates = pareto(pool).concat(

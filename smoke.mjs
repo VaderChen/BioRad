@@ -30,7 +30,7 @@ try {
 		await page.locator(".study select").selectOption(i);
 		await page.waitForSelector(".study tbody");
 	}
-	assert.match(await page.locator(".study").innerText(), /202.05/);
+	assert.match(await page.locator(".study").innerText(), /191\.02/);
 	await page.locator("canvas").press("ArrowLeft");
 	await page.screenshot({ path: "dist/../preview.png" });
 	for (const lang of ["ja", "ko", "zh-Hant", "en", "auto"]) {
@@ -112,6 +112,9 @@ try {
 	const { readFile } = await import("node:fs/promises");
 	const payload = JSON.parse(await readFile(await file.path(), "utf8"));
 	const { geometrySI, selected, config, emissivity } = payload;
+	assert.equal(payload.rootTemperatureC, 70);
+	assert.equal(config.temp, 343.15);
+	assert.equal(payload.rootTemperatureK, config.temp);
 	assert.equal(payload.baseMaterial.name, "Cu C11000 H01");
 	assert(selected.network.watts < selected.power);
 	assert.equal(payload.research.includedInSolver, false);
@@ -168,7 +171,25 @@ try {
 	);
 	await page.locator('a[href="#demo"]').click();
 	const flow = page.locator(".return-panel");
-	assert.match(await flow.innerText(), /105.483/);
+	const root = page.locator("#root-temperature");
+	assert.equal(await root.inputValue(), "70");
+	for (const [key, c, w] of [
+		["Home", 54, "402.51"],
+		["End", 72, "484.16"],
+		["ArrowLeft", 71, "479.37"],
+		["ArrowLeft", 70, "474.62"],
+	]) {
+		await root.press(key);
+		assert.equal(await root.inputValue(), String(c));
+		await page.waitForSelector(".study tbody");
+		assert(
+			(await page.locator(".study tbody").innerText()).includes(
+				(273.15 + c).toFixed(2),
+			),
+		);
+		assert((await flow.innerText()).includes(w));
+	}
+	assert.match(await flow.innerText(), /104\.291/);
 	const pump = flow.locator('input[type="checkbox"]');
 	await pump.check();
 	assert(
@@ -177,12 +198,12 @@ try {
 		),
 	);
 	if (!process.env.CI) await flow.screenshot({ path: "/tmp/ribs-panel.png" });
-	assert.match(await flow.innerText(), /87.097/);
+	assert.match(await flow.innerText(), /86\.107/);
 	await flow.locator('input[type="range"]').first().press("End");
 	await flow.locator("[role=status]").waitFor();
 	await flow.locator("select").selectOption("3");
 	await pump.uncheck();
-	assert.match(await flow.innerText(), /104.001/);
+	assert.match(await flow.innerText(), /102\.072/);
 	await page.locator('a[href="#paper"]').click();
 	await page.reload();
 	for (const [lang, title] of [
@@ -194,12 +215,12 @@ try {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
 		assert.equal(await page.locator(".paper table").count(), 5);
-		assert.equal(await page.locator(".paper .equation").count(), 16);
+		assert.equal(await page.locator(".paper .equation").count(), 17);
 		assert.match(await page.locator(".paper table").nth(3).innerText(), /200×/);
-		assert.equal(await page.locator(".paper li a").count(), 11);
+		assert.equal(await page.locator(".paper li a").count(), 12);
 		assert.match(
 			await page.locator(".paper table").nth(2).innerText(),
-			/58.69/,
+			/474\.62/,
 		);
 		assert(
 			await page.evaluate(
