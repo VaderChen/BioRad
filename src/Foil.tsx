@@ -1,3 +1,4 @@
+import { Frond } from "./Frond";
 import { Bifacial } from "./Bifacial";
 import { LoopStudy } from "./LoopStudy";
 import { gains } from "./milestones";
@@ -311,6 +312,7 @@ export function Foil({ lang }: { lang: number }) {
 				<a href="#paper">{l("Paper", "論述", "論文", "논문")} §4.5 ↗</a>
 			</p>
 			<Bifacial lang={lang} names={names} />
+			<Frond lang={lang} names={names} />
 			<LoopStudy lang={lang} names={names} />
 			<details id="zone-study">
 				<summary>

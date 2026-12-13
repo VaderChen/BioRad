@@ -85,7 +85,7 @@ function frame(n, x = rack) {
 	};
 }
 const support = frame(72);
-function part(p) {
+function part(p, supportFrame = support) {
 	const d = structure(p, 1024);
 	if (!d) throw RangeError("無效葉脈截面");
 	const { count, R, root, tip, a, ta } = p;
@@ -115,7 +115,7 @@ function part(p) {
 	const contact = q * span * 1.25 + force;
 	const strapSag = (contact * count * rack.pitch ** 2) / (8 * rack.preload);
 	const local = (2 * contact * R) / (rack.strap * tip ** 2);
-	const shift = strapSag + support.extension + support.deflection;
+	const shift = strapSag + supportFrame.extension + supportFrame.deflection;
 	const imposed = (6 * s.E * R * shift) / span ** 2;
 	const tension =
 		rack.preload +
@@ -159,7 +159,25 @@ function panel(p, mesh) {
 	return r;
 }
 function solve(t, mesh = 64, extra = {}, r = panel(t.design, mesh)) {
-	const rackMass = frame(4 * t.widths.reduce((a, b) => a + b));
+	const rackMass = frame(
+		4 * t.widths.reduce((a, b) => a + b),
+		extra.rack ?? rack,
+	);
+	if (extra.rack) {
+		if (
+			Object.keys(rack).some(
+				(key) =>
+					!["radius", "wall", "post", "skin"].includes(key) &&
+					extra.rack[key] !== rack[key],
+			)
+		)
+			throw RangeError("僅能調整共用框架尺寸");
+		if (
+			r.part.shift <
+			r.part.strapSag + rackMass.extension + rackMass.deflection
+		)
+			r = { ...r, part: part(r.design, rackMass) };
+	}
 	if (rackMass.usage > 1 || r.part.usage > 1) return;
 	const z = run(
 		t,

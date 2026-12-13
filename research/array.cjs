@@ -137,7 +137,11 @@ function pipeDrop(pipe, rate, prop, cfg) {
 			(-1.8 * Math.log10((1e-6 / (7.4 * r)) ** 1.11 + 6.9 / max(2300, re))) **
 				2,
 	);
-	return { v, dp: (((f * length) / (2 * r) + cfg.minor) * rho * v * v) / 2 };
+	return {
+		v,
+		dp:
+			(((f * length) / (2 * r) + (pipe.minor ?? cfg.minor)) * rho * v * v) / 2,
+	};
 }
 function layout(rad, rows, cols, v, l, cfg = settings) {
 	// 從梢端往根部排列。每個數代表該排單側的片數。
@@ -149,7 +153,15 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 		throw RangeError("排數或片數無效");
 	const n = 4 * widths.reduce((a, b) => a + b, 0),
 		per = rad.part.mass + cfg.deployment + cfg.joint + cfg.harness;
+	const cuts = cfg.segments ?? 1;
+	if (
+		!Number.isInteger(cuts) ||
+		cuts < 1 ||
+		(cuts > 1 && rad.design.count % cuts !== 0)
+	)
+		throw RangeError("葉脈數須能整除分段數");
 	const mass = {
+		...(cfg.armKit ? { armKits: 4 * rows * cfg.armKit } : {}),
 		panels: n * rad.part.mass,
 		deploy: n * cfg.deployment,
 		joints: n * cfg.joint,
@@ -188,14 +200,14 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 		const pipes = [];
 		for (let j = 1; j <= count; j++) {
 			const length = half && j === count ? span / 2 : span;
-			const { load, number } = units[j - 1];
+			const { load, number, point = 0 } = units[j - 1];
 			downstream += number;
 			const a = line(
 					downstream,
 					length,
 					true,
 					half ? (cfg.trunkV ?? v) : v,
-					cfg,
+					half && cfg.trunkWall ? { ...cfg, minVaporWall: cfg.trunkWall } : cfg,
 				),
 				b = line(
 					downstream,
@@ -206,6 +218,15 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 						: (cfg.rowSpeeds?.[row] ?? l),
 					cfg,
 				);
+			if (!half && cuts > 1) {
+				for (const [idx, p] of [a, b].entries()) {
+					const prev = pipes.at(-1)?.[idx];
+					// 每片保留完整接頭損失，縮徑附加損失取小管側動壓。
+					p.minor = j % cuts === 0 ? cfg.minor : 0;
+					if (prev)
+						prev.minor += (cfg.stepLoss ?? 1) * (1 - prev.area / p.area);
+				}
+			}
 			pipes.push([a, b]);
 			for (const pipe of [a, b]) {
 				const key = pipe.vapor ? "vapor" : "liquid";
@@ -218,8 +239,17 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 				moment + cfg.acceleration * length * (carried + load + self / 2);
 			// 收納時假設離散托架。展開後以蒸氣管承受兩條管與下游質量。
 			const stow =
-				(s.acceleration * ((self + load) / length) * cfg.stowSpan ** 2) / 8;
-			const stress = (max(stow, bending) * a.outer) / a.inertia;
+				(s.acceleration *
+					((self + load - point - (half ? 2 * (cfg.armKit ?? 0) : 0)) /
+						length) *
+					cfg.stowSpan ** 2) /
+				8;
+			const local =
+				(s.acceleration *
+					(point + (half ? 2 * (cfg.armKit ?? 0) : 0)) *
+					cfg.stowSpan) /
+				4;
+			const stress = (max(stow + local, bending) * a.outer) / a.inertia;
 			const buckling =
 				(0.2 * s.E * a.t) / (a.outer * sqrt(3 * (1 - 0.33 ** 2)));
 			const arm = (j - 1) * span + length / 2;
@@ -236,16 +266,25 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 	}
 	const leaves = widths.map((w, row) =>
 		branch(
-			Array(w).fill({ load: per, number: 1 }),
+			Array.from({ length: w * cuts }, (_, i) => {
+				const point = cfg.armKit && (i + 1) % cuts === 0 ? cfg.joint : 0;
+				return {
+					load: (per - (cfg.armKit ? cfg.joint : 0)) / cuts + point,
+					point,
+					number: 1 / cuts,
+				};
+			}),
 			4,
-			1 + cfg.panelGap,
+			(1 + cfg.panelGap) / cuts,
 			false,
 			row,
 		),
 	);
 	const trunk = branch(
 		leaves.map((leaf, j) => ({
-			load: 2 * leaf.carried + (cfg.assist?.row === j ? cfg.assist.kg : 0),
+			load:
+				2 * (leaf.carried + (cfg.armKit ?? 0)) +
+				(cfg.assist?.row === j ? cfg.assist.kg : 0),
 			number: 2 * widths[j],
 		})),
 		2,

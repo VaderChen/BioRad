@@ -29,6 +29,7 @@ jobs:
       - run: node research/check-return.cjs
       - run: node research/band.cjs
       - run: node research/check-bifacial.cjs
+      - run: node research/check-frond.cjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke
