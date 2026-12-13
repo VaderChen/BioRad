@@ -255,7 +255,7 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 9);
+		assert.equal(await page.locator(".paper table").count(), 10);
 		assert.match(
 			await page.locator(".paper table").nth(6).innerText(),
 			/4\.649×/,
@@ -266,8 +266,12 @@ try {
 			/10×[\s\S]*20×[\s\S]*50×/,
 		);
 		assert.match(
-			await page.locator(".paper table").last().innerText(),
+			await page.locator(".paper table").nth(8).innerText(),
 			/5\.236×/,
+		);
+		assert.match(
+			await page.locator(".paper table").last().innerText(),
+			/5\.688×[\s\S]*5\.686×[\s\S]*5\.665×/,
 		);
 		assert.equal(await page.locator(".paper li a").count(), 15);
 		assert.match(

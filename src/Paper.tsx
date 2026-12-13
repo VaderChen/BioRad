@@ -1,3 +1,4 @@
+import trellis from "../research/trellis.json";
 import zones from "../research/zones.json";
 import leaf from "../research/leaf.json";
 import { foilCases, schemes, titles } from "./Foil";
@@ -809,6 +810,118 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 						"부하 시험은 50 g을 추가하고 국부 손실 계수를 두 배로 했다. 2 μm 열은 별도로 탐색한 균일 직관 기준이다. 압력 손실이 없어도 회수 온도 범위에서 두 구역의 상한은 32.46 kW다. 심우주 10, 20, 50배에는 각각 43.47, 86.94, 217.35 kW가 필요하다.",
 					)}{" "}
 					<a href="https://github.com/VaderChen/BioRad/blob/main/research/ZONES.md">
+						{l("Methods", "計算方法", "計算方法", "계산 방법")} ↗
+					</a>
+				</p>
+				<h3>
+					4.7　
+					{l(
+						"Launch supports and vein thickness",
+						"收納支架與葉脈壁厚",
+						"収納支持と葉脈の肉厚",
+						"수납 지지대와 잎맥 두께",
+					)}
+				</h3>
+				<p>
+					{l(
+						"At 70 °C, each layer rests on separate straps under a 6 g launch load. After deployment the veins support themselves at 0.001 g. Rack and strap mass is included. We screened 500,000 layouts per family. The ratios use the original 100 μm reference and the lowest net power ratio across four cases.",
+						"根溫 70°C。收納時每層由托帶分擔 6 g 載荷，展開後葉脈在 0.001 g 下自承。支架與托帶均計重。漸薄與等壁兩組各搜尋 50 萬次，倍率為相對原 100 μm 對照的四環境最低淨功率比。",
+						"根元は70 °C。収納時は各層の帯が6 gの荷重を受け、展開後は葉脈が0.001 gで自立する。支持枠と帯の質量を含む。各群50万条件を調べ、元の100 μm基準に対する4環境の最小正味出力比を示す。",
+						"기저 온도는 70 °C다. 수납 시 각 층의 띠가 6 g 하중을 지지하며 전개 후 잎맥은 0.001 g에서 자립한다. 지지대와 띠 질량을 포함했다. 각 그룹에서 50만 조건을 탐색했다. 배율은 기존 100 μm 기준 대비 네 환경 중 최저 순출력비다.",
+					)}
+				</p>
+				<table>
+					<caption>
+						{l(
+							"Table 10. Supported arrays and controls",
+							"表十　分層支承陣列與對照",
+							"表10　支持付き配列と比較対象",
+							"표 10　지지 배열과 대조군",
+						)}
+					</caption>
+					<thead>
+						<tr>
+							<th>{l("Design", "設計", "設計", "설계")}</th>
+							<th>kg</th>
+							<th>m²</th>
+							<th>{l("Deep space", "深空", "深宇宙", "심우주")} (kW)</th>
+							<th>×</th>
+						</tr>
+					</thead>
+					<tbody>
+						{(
+							[
+								"peak",
+								"matched",
+								"uniform",
+								"specific",
+								"light",
+								"original",
+								"margin",
+								"stressed",
+								"shaded",
+							] as const
+						).map((key, i) => {
+							const z = trellis.rows[key];
+							return (
+								<tr key={key}>
+									<th>
+										{
+											[
+												l("Peak power", "最高功率", "最大出力", "최대 출력"),
+												l(
+													"Same layout, uniform wall",
+													"同配置等壁管",
+													"同配置・等厚管",
+													"동일 배치 균일관",
+												),
+												l(
+													"Optimized uniform 2 μm foil",
+													"另行最佳化的 2 μm 等壁案",
+													"別途最適化した2 μm箔・等厚管",
+													"별도 최적화한 2 μm 포일 균일관",
+												),
+												l("Specific power", "比功率", "比出力", "비출력"),
+												l("Lightweight", "輕量案", "軽量案", "경량형"),
+												l(
+													"0.85 μm pore",
+													"0.85 μm 芯孔",
+													"細孔 0.85 μm",
+													"0.85 μm 기공",
+												),
+												l("Margin", "裕量案", "余裕案", "여유 설계"),
+												l(
+													"Margin + 50 g, doubled local losses",
+													"裕量案 + 50 g、兩倍局部損失",
+													"余裕案 + 50 g・局所損失2倍",
+													"여유 설계 + 50 g, 국부 손실 2배",
+												),
+												l(
+													"Peak at 8% blockage",
+													"最高功率案遮蔽 8%",
+													"最大出力案・遮蔽8%",
+													"최대 출력 설계 차폐 8%",
+												),
+											][i]
+										}
+									</th>
+									<td>{z.total.toFixed(4)}</td>
+									<td>{z.n / 2}</td>
+									<td>{(z.watts[0] / 1000).toFixed(3)}</td>
+									<td>{z.gain.toFixed(3)}×</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+				<p>
+					{l(
+						"Holding the layout fixed, tapering adds 3.32 g for about 0.04% more power. The peak design deploys 28 m² against 4 m² for the reference. Contact stresses, strap release, plumbing clearance and thermal cycling require validation.",
+						"固定配置後，漸薄管增加 3.32 g，功率只提高約 0.04%。最高功率案展開 28 m²，原對照為 4 m²。局部接觸應力、托帶釋放、管路收納空間及熱循環仍須驗證。",
+						"同配置でテーパー化すると3.32 g増え、出力増は約0.04%だった。最大出力案は28 m²、基準は4 m²。接触応力、帯の解放、配管収納、熱サイクルは要検証。",
+						"동일 배치에서 테이퍼 적용 시 3.32 g이 늘고 출력은 약 0.04% 증가했다. 최대 출력 설계는 28 m², 기준은 4 m²다. 접촉 응력, 띠 해제, 배관 수납 및 열주기 검증이 필요하다.",
+					)}{" "}
+					<a href="https://github.com/VaderChen/BioRad/blob/main/research/TRELLIS.md">
 						{l("Methods", "計算方法", "計算方法", "계산 방법")} ↗
 					</a>
 				</p>
