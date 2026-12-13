@@ -17,10 +17,10 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 	camera.position.z = 10;
 	const { faces, stems } = geometry(p);
 	const copper = new T.MeshStandardMaterial({
-		color: 0xff9349,
-		metalness: 0.45,
+		color: 0xdba66d,
+		metalness: 0.55,
 		roughness: 0.36,
-		emissive: 0x6d2711,
+		emissive: 0x281809,
 	});
 	for (const [start, end, r] of stems) {
 		const a = new T.Vector3(...start),
@@ -41,7 +41,7 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 	tex.height = 160;
 	const ctx = tex.getContext("2d")!;
 	const g = ctx.createLinearGradient(0, 0, 0, 160);
-	["#73efdb", "#27baac", "#10737b", "#4bd6c4", "#1198a8"].forEach((c, i) => {
+	["#67d9ac", "#169c8d", "#0b675e", "#43cea6", "#138578"].forEach((c, i) => {
 		g.addColorStop([0, 0.45, 0.5, 0.54, 1][i], c);
 	});
 	ctx.fillStyle = g;
@@ -54,9 +54,17 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 	for (let x = -80; x <= 512; x += 22)
 		for (const y of [0, 160]) {
 			ctx.moveTo(x, 80);
-			ctx.lineTo(x + (p.tree ? 98 : 0), y);
+			ctx.lineTo(x + (p.tree ? 146 : 0), y);
 		}
 	ctx.stroke();
+	if (p.tree) {
+		ctx.lineWidth = 3;
+		ctx.strokeStyle = "#ccf8c099";
+		ctx.beginPath();
+		ctx.moveTo(0, 80);
+		ctx.lineTo(510, 80);
+		ctx.stroke();
+	}
 	const map = new T.CanvasTexture(tex);
 	map.colorSpace = T.SRGBColorSpace;
 	const fin = new T.MeshStandardMaterial({
@@ -64,46 +72,32 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 		roughness: 0.5,
 		metalness: 0.12,
 	});
-	const shape = new T.Shape();
-	if (p.tree) shape.absellipse(0, 0, 1, 1, 0, Math.PI * 2, false, 0);
-	else
-		shape.setFromPoints([
-			new T.Vector2(-1, -1),
-			new T.Vector2(1, -1),
-			new T.Vector2(1, 1),
-			new T.Vector2(-1, 1),
-		]);
-	const geo = new T.ExtrudeGeometry(shape, {
-		depth: 1,
-		bevelEnabled: false,
-		curveSegments: 48,
+	const geo = bladeGeometry(p.tree);
+	const blades: T.Mesh[] = [];
+	const amber = new T.MeshBasicMaterial({
+		color: 0xffbf4a,
+		depthTest: false,
+		transparent: true,
+		opacity: 0.96,
 	});
-	geo.translate(0, 0, -0.5);
-	const uv = geo.attributes.uv;
-	for (let i = 0; i < uv.count; i++)
-		uv.setXY(i, (uv.getX(i) + 1) / 2, (uv.getY(i) + 1) / 2);
 	for (const f of faces) {
 		const mesh = new T.Mesh(geo, fin);
-		mesh.scale.set(f.a, f.b, thickness);
-		mesh.setRotationFromMatrix(
-			new T.Matrix4().makeBasis(
-				new T.Vector3(...f.u),
-				new T.Vector3(...f.v),
-				new T.Vector3(...f.n),
-			),
-		);
-		mesh.position.set(...f.c);
+		placeBlade(mesh, f);
+		blades.push(mesh);
 		group.add(mesh);
 	}
-	world.add(new T.AmbientLight(0xd6faff, 1.05));
+	world.add(new T.AmbientLight(0xd6faff, 0.82));
 	for (const x of [-1, 1]) {
 		const light = new T.DirectionalLight(
 			x === 1 ? 0xfff5dc : 0x99eaff,
-			x === 1 ? 2.3 : 1.35,
+			x === 1 ? 2.9 : 1.55,
 		);
 		light.position.set(x, 1, 0.65);
 		world.add(light);
 	}
+	const rim = new T.DirectionalLight(0xabeaff, 1.75);
+	rim.position.set(0.4, 0.5, -1);
+	world.add(rim);
 	const bounds = new T.Box3().setFromObject(group),
 		center = bounds.getCenter(new T.Vector3());
 	const size = bounds.getSize(new T.Vector3());
@@ -125,7 +119,11 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 		}
 	}
 	return {
-		render([x, y, z]: number[]) {
+		render([x, y, z]: number[], highlight: number) {
+			blades.forEach((mesh, i) => {
+				mesh.material = i === highlight ? amber : fin;
+				mesh.renderOrder = i === highlight ? 2 : 0;
+			});
 			const w = canvas.clientWidth,
 				h = canvas.clientHeight;
 			renderer.setSize(w, h, false);
@@ -146,7 +144,45 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 				}
 			});
 			map.dispose();
+			amber.dispose();
+			fin.dispose();
 			renderer.dispose();
 		},
 	};
+}
+
+export function bladeGeometry(tree: boolean) {
+	const shape = new T.Shape();
+	if (tree) {
+		shape.moveTo(-1, 0);
+		shape.quadraticCurveTo(0, 2, 1, 0);
+		shape.quadraticCurveTo(0, -2, -1, 0);
+	} else
+		shape.setFromPoints([
+			new T.Vector2(-1, -1),
+			new T.Vector2(1, -1),
+			new T.Vector2(1, 1),
+			new T.Vector2(-1, 1),
+		]);
+	const geo = new T.ExtrudeGeometry(shape, {
+		depth: 1,
+		bevelEnabled: false,
+		curveSegments: 48,
+	});
+	geo.translate(0, 0, -0.5);
+	const uv = geo.attributes.uv;
+	for (let i = 0; i < uv.count; i++)
+		uv.setXY(i, (uv.getX(i) + 1) / 2, (uv.getY(i) + 1) / 2);
+	return geo;
+}
+export function placeBlade(mesh: T.Mesh, f: import("./model").Face) {
+	mesh.scale.set(f.a, f.b, thickness);
+	mesh.setRotationFromMatrix(
+		new T.Matrix4().makeBasis(
+			new T.Vector3(...f.u),
+			new T.Vector3(...f.v),
+			new T.Vector3(...f.n),
+		),
+	);
+	mesh.position.set(...f.c);
 }

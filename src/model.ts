@@ -1,10 +1,13 @@
+import { metals } from "./materials";
+import { thermal, type Link } from "./thermal";
 export const defaults = {
 	tree: true,
 	levels: 5,
 	size: 20,
-	angle: 34,
+	angle: 55,
 	temp: 380,
 	material: 0,
+	metal: 0,
 	width: 80,
 	height: 60,
 };
@@ -22,13 +25,53 @@ const cross = (a: V, b: V): V => [
 	a[2] * b[0] - a[0] * b[2],
 	a[0] * b[1] - a[1] * b[0],
 ];
-export type Face = { c: V; u: V; v: V; n: V; a: number; b: number };
+export type Face = {
+	trace?: {
+		i: number;
+		j: number;
+		side: number;
+		steps: number;
+		phi: number;
+		slope: number;
+		joint: V;
+	};
+	c: V;
+	u: V;
+	v: V;
+	n: V;
+	a: number;
+	b: number;
+};
 export const thickness = 0.002;
 export type Stem = [V, V, number];
 export function geometry(p: Config) {
+	const links: Link[] = [];
+	function connect(
+		parent: number,
+		length: number,
+		cross: number,
+		area = 0,
+		blade = -1,
+	) {
+		return links.push({ parent, length, cross, area, blade }) - 1;
+	}
 	const faces: Face[] = [],
 		stems: Stem[] = [];
 	if (!p.tree) {
+		// Heat enters along the panel centerline and travels in both directions.
+		const dx = p.width / 100 / 64;
+		for (let wing = 0; wing < 2; wing++) {
+			let parent = -1;
+			for (let k = 0; k < 32; k++)
+				parent = connect(
+					parent,
+					k ? dx : dx / 2,
+					(p.height / 100) * thickness,
+					(2 * dx * p.height) / 100,
+					0,
+				);
+		}
+
 		faces.push({
 			c: [0, 1, 0],
 			u: [1, 0, 0],
@@ -38,48 +81,99 @@ export function geometry(p: Config) {
 			b: p.height / 200,
 		});
 	} else {
-		// Pitch reserves the transverse envelope of two opposing rows, including the root tabs.
-		const pitch = 0.44,
-			slope = 0.54;
+		const scale = (v: V, s: number): V => [v[0] * s, v[1] * s, v[2] * s];
+		const mix = (a: V, b: V, t: number) =>
+			add(scale(a, Math.cos(t)), b, Math.sin(t));
+		const vertical: V = [0, 1, 0];
 		stems.push([[0, -0.035, 0], [0, 0.035, 0], 0.11]);
-		stems.push([[0, 0, 0], [0, 0.25 + pitch * (p.levels - 1), 0], 0.024]);
-		for (let i = 0; i < p.levels; i++) {
-			const f = i / (p.levels - 1),
-				y = 0.22 + pitch * i;
-			for (const side of [-1, 1]) {
-				const phi = ((i % 2 ? 1 : -1) * p.angle * Math.PI) / 360;
-				const x: V = [side * Math.cos(phi), 0, Math.sin(phi)],
-					up: V = [0, 1, 0];
-				const dir = (t: number) =>
-					add(add([0, 0, 0], x, Math.cos(t)), up, Math.sin(t));
-				const count = Math.round(7 - 4 * f);
-				const base: V = [0, y, 0],
-					end = add(base, dir(slope), 0.18 * count);
-				stems.push([base, end, 0.011]);
-				for (let j = 1; j <= count; j++) {
-					for (const k of j === count ? [0] : [-1, 1]) {
-						const joint = add(base, dir(slope), 0.18 * j);
-						const u = dir(slope + k * 0.86),
-							v = dir(slope + k * 0.86 + Math.PI / 2);
-						const a = p.size / 200;
-						stems.push(
-							[joint, add(joint, u, 0.019), 0.004],
-							[add(joint, u, 0.018), add(joint, u, 0.026), 0.0009],
+		const nodes = p.levels * 3;
+		let spine = -1;
+		let trunk: V = [0, 0, 0];
+		for (let i = 0; i < nodes; i++) {
+			const f = i / (nodes - 1);
+			const phi = i * Math.PI * (3 - Math.sqrt(5)) + 0.12;
+			const radial: V = [Math.cos(phi), 0, Math.sin(phi)];
+			const azimuth: V = [-Math.sin(phi), 0, Math.cos(phi)];
+			const node: V = [
+				0.026 * Math.sin(i * 0.61),
+				0.28 + i * 0.119,
+				0.023 * Math.sin(i * 0.86),
+			];
+			const trunkRadius = 0.032 - 0.021 * f;
+			stems.push([trunk, node, trunkRadius]);
+			spine = connect(
+				spine,
+				Math.hypot(...add(node, trunk, -1)),
+				Math.PI * trunkRadius ** 2,
+			);
+			let branch = spine;
+			trunk = node;
+			const steps = Math.round(8 - 5 * f ** 1.7);
+			let prev = node;
+			for (let j = 1; j <= steps; j++) {
+				const q = j / steps;
+				const slope = 0.08 + 0.55 * f * f + 0.69 * q * q;
+				const axis = mix(radial, vertical, slope);
+				const lateral = cross(axis, azimuth);
+				const joint = add(prev, axis, 0.157);
+				const r = 0.005 + 0.011 * (1 - q) * (1 - 0.4 * f);
+				// Socket overlap maintains contact where the rachis bends.
+				stems.push([add(prev, axis, -0.002), add(joint, axis, 0.002), r]);
+				branch = connect(branch, 0.157, Math.PI * r * r);
+				prev = joint;
+				if (j === 1 && steps > 4) continue;
+				for (const side of j === steps ? [0] : [-1, 1]) {
+					const spread = (p.angle * Math.PI) / 180;
+					const tilt = 0.24 + 0.16 * Math.sin(i + j * 0.8);
+					const across = mix(scale(azimuth, side || 1), lateral, -tilt);
+					const u = mix(axis, across, side ? spread : 0);
+					const normal = cross(axis, across);
+					const tangent = cross(normal, u);
+					const v = mix(
+						tangent,
+						normal,
+						0.35 * Math.sin(i * 3 + j + side) + 0.22,
+					);
+					const a =
+						(p.size / 200) *
+						(0.77 + 0.23 * Math.sin(q * Math.PI)) *
+						(1 - 0.16 * f);
+					const candidate = {
+						trace: { i, j, side, steps, phi, slope, joint },
+						c: add(joint, u, a + 0.029),
+						u,
+						v,
+						n: cross(u, v),
+						a,
+						b: a * 0.39,
+					};
+					stems.push(
+						[joint, add(joint, u, 0.028), 0.0035],
+						[add(joint, u, 0.027), add(joint, u, 0.035), 0.0009],
+					);
+					const socket = connect(branch, 0.028, Math.PI * 0.0035 ** 2);
+					let parent = connect(socket, 0.004, Math.PI * 0.0009 ** 2);
+					const integral = (x: number) => x - x ** 3 / 3;
+					for (let k = 0; k < 16; k++) {
+						const x = -1 + k / 8;
+						const patch =
+							4 * a * candidate.b * (integral(x + 0.125) - integral(x));
+						const section =
+							2 * candidate.b * thickness * (1 - (k ? x : x + 0.0625) ** 2);
+						parent = connect(
+							parent,
+							k ? a / 8 : a / 16,
+							section,
+							patch,
+							faces.length,
 						);
-						faces.push({
-							c: add(joint, u, a + 0.02),
-							u,
-							v,
-							n: cross(u, v),
-							a,
-							b: a * 0.32,
-						});
 					}
+					faces.push(candidate);
 				}
 			}
 		}
 	}
-	return { faces, stems };
+	return { faces, stems, links };
 }
 // Intersect the curved wall and both end caps of a finite support cylinder.
 function cylinder([base, end, r]: Stem) {
@@ -125,35 +219,53 @@ export function hitsFin(o: V, d: V, f: Face) {
 	const x = dot(m, f.u) / f.a,
 		y = dot(m, f.v) / f.b;
 	const vx = dot(d, f.u) / f.a,
-		vy = dot(d, f.v) / f.b,
-		v2 = vx * vx + vy * vy;
-	const t = v2 ? Math.min(hi, Math.max(lo, -(x * vx + y * vy) / v2)) : lo;
-	return (x + t * vx) ** 2 + (y + t * vy) ** 2 <= 1;
+		vy = dot(d, f.v) / f.b;
+	// Lenticular blade bounded by two parabolas, x² ± y ≤ 1.
+	for (const sign of [-1, 1]) {
+		const A = vx * vx,
+			B = 2 * x * vx + sign * vy,
+			C = x * x + sign * y - 1;
+		if (A < 1e-20) {
+			if (Math.abs(B) < 1e-12) {
+				if (C > 0) return false;
+			} else if (B > 0) hi = Math.min(hi, -C / B);
+			else lo = Math.max(lo, -C / B);
+		} else {
+			const disc = B * B - 4 * A * C;
+			if (disc < 0) return false;
+			const root = Math.sqrt(disc);
+			lo = Math.max(lo, (-B - root) / (2 * A));
+			hi = Math.min(hi, (-B + root) / (2 * A));
+		}
+		if (lo > hi) return false;
+	}
+	return true;
 }
 export function simulate(p: Config, samples = 256) {
-	const { faces, stems } = geometry(p);
+	const { faces, stems, links } = geometry(p);
 	const supports = stems.map(cylinder);
 	let seed = 42;
 	const rand = () => {
 		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 		return seed / 4294967296;
 	};
+	const clearCounts: number[] = [];
 	let area = 0,
 		effective = 0;
 	for (const face of faces) {
 		const { c, u, v, n, a, b } = face;
-		const surface = 2 * a * b * (p.tree ? Math.PI : 4);
+		const surface = 2 * a * b * (p.tree ? 8 / 3 : 4);
 		area += surface;
 		let clear = 0;
 		if (p.tree)
 			for (let i = 0; i < samples; i++) {
-				const r = Math.sqrt(rand()),
-					theta = 2 * Math.PI * rand();
-				const start = add(
-					add(c, u, a * r * Math.cos(theta)),
-					v,
-					b * r * Math.sin(theta),
-				);
+				let x = 0,
+					y = 0;
+				do {
+					x = 2 * rand() - 1;
+					y = 2 * rand() - 1;
+				} while (x * x + Math.abs(y) > 1);
+				const start = add(add(c, u, a * x), v, b * y);
 				const s = Math.sqrt(rand()),
 					az = 2 * Math.PI * rand();
 				const side = rand() < 0.5 ? -1 : 1,
@@ -172,17 +284,64 @@ export function simulate(p: Config, samples = 256) {
 				);
 				if (!blocked && !supports.some((hit) => hit(origin, d))) clear++;
 			}
+		clearCounts.push(clear);
 		effective += surface * (p.tree ? clear / samples : 1);
 	}
 	const flux =
 		coatings[p.material] * 5.670374419e-8 * (p.temp ** 4 - 2.725 ** 4);
 	return {
+		network: thermal(
+			links,
+			p.temp,
+			p.metal,
+			coatings[p.material],
+			(area * thickness) / 2 +
+				stems.reduce(
+					(v, [a, b, r]) => v + Math.PI * r * r * Math.hypot(...add(a, b, -1)),
+					0,
+				),
+			area,
+			clearCounts.map((n) => (p.tree ? n / samples : 1)),
+		),
 		area,
 		effective,
 		visibility: effective / area,
 		power: flux * effective,
 		gross: flux * area,
 		intercepted: flux * (area - effective),
+		clearCounts,
 		rays: p.tree ? faces.length * samples : 0,
+	};
+}
+
+export const fiberDefaults = { density: 25, length: 1000, diameter: 20 };
+export function fiberEstimate(
+	area: number,
+	metal: number,
+	config = fiberDefaults,
+) {
+	const { density, length, diameter } = config;
+	if (
+		![area, density, length, diameter].every(Number.isFinite) ||
+		area < 0 ||
+		density < 0 ||
+		length <= 0 ||
+		diameter <= 0 ||
+		diameter * Math.sqrt(density) >= 1000
+	)
+		throw RangeError("Invalid fiber spacing");
+	const radius = diameter * 5e-7,
+		L = length * 1e-6;
+	const count = area * density * 1e6;
+	const extraArea = 2 * Math.PI * radius * L * count;
+	return {
+		densityPerMM2: density,
+		lengthUm: length,
+		diameterUm: diameter,
+		pitchUm: density ? 1000 / Math.sqrt(density) : null,
+		count,
+		extraArea,
+		totalArea: area + extraArea,
+		extraMass: metals[metal].density * Math.PI * radius ** 2 * L * count,
 	};
 }

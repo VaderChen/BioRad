@@ -26,6 +26,12 @@ try {
 	const ready = () => page.waitForSelector(".intro button:enabled");
 	await ready();
 	await page.waitForTimeout(500);
+	for (const i of ["1", "2", "3", "0"]) {
+		await page.locator(".study select").selectOption(i);
+		await page.waitForSelector(".study tbody");
+	}
+	assert.match(await page.locator(".study").innerText(), /202.05/);
+	await page.locator("canvas").press("ArrowLeft");
 	await page.screenshot({ path: "dist/../preview.png" });
 	for (const lang of ["ja", "ko", "zh-Hant", "en", "auto"]) {
 		await page.locator("nav select").selectOption(lang);
@@ -34,22 +40,73 @@ try {
 			lang === "auto" ? "en" : lang,
 		);
 	}
+	await page.locator('a[href="#math"]').click();
+	await page.locator(".proof input").press("End");
+	await page.waitForSelector(".proof output");
+	assert.match(await page.locator(".proof").innerText(), /137.508/);
+	await page.screenshot({ path: "math-preview.png", fullPage: true });
+	await page.locator('a[href="#demo"]').click();
 	await page.getByText("Flat panel", { exact: true }).first().click();
-	await page.locator("aside select").selectOption("1");
+	await page.locator("#metal").selectOption("1");
+	await page.locator("aside select").last().selectOption("2");
 	await page.locator(".run").click();
 	await ready();
-	assert.match(await page.locator(".metrics").innerText(), /100.0/);
+	assert.match(await page.locator(".metrics").first().innerText(), /100.0/);
 	await page.locator(".switch button").first().click();
 	await page.locator("input").first().press("End");
 	await page.locator(".run").click();
 	await ready();
-	await page.locator("summary").click();
+	await page.locator(".results details summary").nth(1).click();
+	await page.locator("#fiber-density").press("ArrowRight");
+	await page.locator("#fiber-length").press("ArrowRight");
+	await page.locator("#fiber-diameter").press("ArrowRight");
+	await page.locator(".future summary").first().click();
+	await page.locator("#matrix").fill("test");
 	const download = page.waitForEvent("download");
 	await page.locator(".intro button").click();
-	assert.equal((await download).suggestedFilename(), "BioRad.json");
+	const file = await download;
+	assert.equal(file.suggestedFilename(), "BioRad.json");
+	const { readFile } = await import("node:fs/promises");
+	const payload = JSON.parse(await readFile(await file.path(), "utf8"));
+	const { geometrySI, selected, config, emissivity } = payload;
+	assert.equal(payload.baseMaterial.name, "Cu C11000 H01");
+	assert(selected.network.watts < selected.power);
+	assert.equal(payload.research.includedInSolver, false);
+	assert.equal(payload.research.parameters.matrix.value, "test");
+	assert.equal(payload.fiberStudy.densityPerMM2, 26);
+	assert.equal(payload.fiberStudy.lengthUm, 1001);
+	assert.equal(payload.fiberStudy.diameterUm, 21);
+	const effective = geometrySI.faces.reduce(
+		(sum, f, i) =>
+			sum + (((16 * f.a * f.b) / 3) * selected.clearCounts[i]) / 256,
+		0,
+	);
+	assert(
+		Math.abs(
+			effective *
+				emissivity *
+				5.670374419e-8 *
+				(config.temp ** 4 - 2.725 ** 4) -
+				selected.power,
+		) < 1e-7,
+	);
+	await page.locator('a[href="#math"]').click();
+	assert(
+		(await page.locator(".proof").innerText()).includes(
+			selected.power.toFixed(3),
+		),
+	);
+	await page.locator('a[href="#demo"]').click();
 	await page.setViewportSize({ width: 375, height: 820 });
 	await page.reload();
 	await ready();
+	assert(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	);
+	await page.locator('a[href="#math"]').click();
+	await page.waitForSelector(".proof output");
 	assert(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth,

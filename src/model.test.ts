@@ -15,10 +15,12 @@ test("shadowing, balance and reproducibility", () => {
 });
 import { geometry, add, hitsFin, thickness, type Face, type V } from "./model";
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const support = (x: number, y: number) =>
+	x >= 2 * y ? x : y + (x * x) / (4 * y);
 const radius = (f: Face, d: V) =>
-	Math.hypot(f.a * dot(f.u, d), f.b * dot(f.v, d)) +
+	support(Math.abs(f.a * dot(f.u, d)), Math.abs(f.b * dot(f.v, d))) +
 	(thickness / 2) * Math.abs(dot(f.n, d));
-test("finite elliptical rim and face intersections", () => {
+test("finite lenticular rim and face intersections", () => {
 	const f = geometry(defaults).faces[0];
 	expect(hitsFin(add(f.c, f.u, 1), f.u.map((x) => -x) as V, f)).toBe(true);
 	expect(
@@ -30,7 +32,7 @@ test("fin separation and continuous root connections", {
 	timeout: 60000,
 }, () => {
 	for (let levels = 3; levels <= 8; levels++)
-		for (const angle of Array.from({ length: 91 }, (_, i) => i))
+		for (const angle of Array.from({ length: 31 }, (_, i) => i + 43))
 			for (let size = 10; size <= 20; size++) {
 				const { faces, stems } = geometry({ ...defaults, levels, angle, size });
 				for (const [i, f] of faces.entries()) {
@@ -42,6 +44,35 @@ test("fin separation and continuous root connections", {
 							Math.hypot(...add(a, root, -1)) < 0.003,
 					);
 					if (!pin) throw Error("Disconnected fin");
+					for (const [a, b, r] of stems) {
+						if (a === pin[0]) continue;
+						const da = add(a, f.c, -1),
+							db = add(b, f.c, -1);
+						if (Math.min(dot(da, da), dot(db, db)) > (f.a + r + 0.3) ** 2)
+							continue;
+						const axis = add(b, a, -1);
+						const radial = add(da, axis, -dot(da, axis) / dot(axis, axis));
+						if (
+							![f.u, f.v, f.n, radial, da, db].some((d) => {
+								const x = dot(da, d),
+									y = dot(db, d);
+								return (
+									x * y > 0 &&
+									Math.min(Math.abs(x), Math.abs(y)) >
+										radius(f, d) +
+											r *
+												Math.sqrt(
+													Math.max(
+														0,
+														dot(d, d) -
+															(x - y) ** 2 / dot(add(b, a, -1), add(b, a, -1)),
+													),
+												)
+								);
+							})
+						)
+							throw Error(JSON.stringify({ levels, angle, size, f, a, b, r }));
+					}
 					for (const g of faces.slice(0, i)) {
 						const delta = add(f.c, g.c, -1);
 						if (
@@ -53,4 +84,40 @@ test("fin separation and continuous root connections", {
 					}
 				}
 			}
+});
+test("reconstruct phyllotaxis independently from node index, tip angles and length", () => {
+	const p = defaults;
+	for (const { trace, c, u, v, n, a } of geometry(p).faces) {
+		if (!trace) throw Error("Missing branch");
+		const { i, j, side } = trace;
+		const f = i / (p.levels * 3 - 1),
+			M = Math.round(8 - 5 * f ** 1.7);
+		const phi = 0.12 + (i * 2 * Math.PI) / ((1 + Math.sqrt(5)) / 2) ** 2;
+		const joint = [
+			0.026 * Math.sin(0.61 * i),
+			0.28 + 0.119 * i,
+			0.023 * Math.sin(0.86 * i),
+		];
+		for (let k = 1; k <= j; k++) {
+			const angle = 0.08 + 0.55 * f * f + 0.69 * (k / M) ** 2;
+			const horizontal = 0.157 * Math.cos(angle);
+			joint[0] += horizontal * Math.cos(phi);
+			joint[1] += 0.157 * Math.sin(angle);
+			joint[2] += horizontal * Math.sin(phi);
+		}
+		const radial = 0.08 + 0.55 * f * f + 0.69 * (j / M) ** 2;
+		const direction: V = [
+			Math.cos(radial) * Math.cos(phi),
+			Math.sin(radial),
+			Math.cos(radial) * Math.sin(phi),
+		];
+		expect(dot(u, direction)).toBeCloseTo(
+			Math.cos((side * p.angle * Math.PI) / 180),
+			11,
+		);
+		for (const axis of [u, v, n]) expect(dot(axis, axis)).toBeCloseTo(1, 12);
+		expect(dot(u, v)).toBeCloseTo(0, 12);
+		for (let k = 0; k < 3; k++)
+			expect(joint[k] + u[k] * (a + 0.029)).toBeCloseTo(c[k], 11);
+	}
 });

@@ -16,6 +16,7 @@ function draw(
 	canvas: HTMLCanvasElement,
 	p: Config,
 	[yaw, pitch, zoom]: number[],
+	highlight: number,
 ) {
 	const ctx = canvas.getContext("2d")!,
 		w = canvas.clientWidth,
@@ -35,11 +36,11 @@ function draw(
 		ctx.fillRect(random() * w, random() * h, r, r);
 	}
 	const scale =
-		zoom * Math.min(w / 3.3, h / (p.tree ? 1.5 + 0.44 * (p.levels - 1) : 2.7));
+		zoom * Math.min(w / 3.3, h / (p.tree ? 1.5 + 0.357 * (p.levels - 1) : 2.7));
 	const rot = new Euler(pitch, yaw, 0, "XYZ");
 	const vec = (v: V) => new Vector3(...v).applyEuler(rot).multiplyScalar(scale);
 	const point = (v: V) =>
-		vec([v[0], v[1] - (p.tree ? 0.37 + 0.22 * (p.levels - 1) : 1), v[2]]).add(
+		vec([v[0], v[1] - (p.tree ? 0.54 + 0.1785 * (p.levels - 1) : 1), v[2]]).add(
 			new Vector3(w / 2, -h * 0.5, 0),
 		);
 	const line = (a: Vector3, b: Vector3, color: string, width: number) => {
@@ -98,6 +99,7 @@ function draw(
 		ctx.fill();
 		ctx.shadowBlur = 0;
 	}
+	const selected = faces[highlight];
 	faces.sort((a, b) => point(a.c).z - point(b.c).z);
 	for (const face of faces) {
 		const c = point(face.c),
@@ -113,10 +115,13 @@ function draw(
 		colors.forEach((color, i) => {
 			g.addColorStop([0, 0.46, 0.5, 0.54, 1][i], color);
 		});
-		ctx.fillStyle = g;
+		ctx.fillStyle = face === selected ? "#ffc05d" : g;
 		ctx.beginPath();
-		if (p.tree) ctx.ellipse(0, 0, 1, 1, 0, 0, Math.PI * 2);
-		else ctx.rect(-1, -1, 2, 2);
+		if (p.tree) {
+			ctx.moveTo(-1, 0);
+			ctx.quadraticCurveTo(0, 2, 1, 0);
+			ctx.quadraticCurveTo(0, -2, -1, 0);
+		} else ctx.rect(-1, -1, 2, 2);
 		ctx.fill();
 		ctx.clip();
 		ctx.strokeStyle = "#bdfff977";
@@ -146,8 +151,16 @@ function draw(
 		ctx.fillText(key, end.x - 3, -end.y + (i === 1 ? -4 : 12));
 	}
 }
-const home = [0.31, 0.24, 1];
-export function View({ p, t }: { p: Config; t: string[] }) {
+const home = [0.12, 0.4, 1];
+export function View({
+	p,
+	t,
+	highlight = -1,
+}: {
+	p: Config;
+	t: string[];
+	highlight?: number;
+}) {
 	const ref = useRef<HTMLCanvasElement>(null),
 		[angle, set] = useState(home),
 		[full, expand] = useState(false);
@@ -159,8 +172,8 @@ export function View({ p, t }: { p: Config; t: string[] }) {
 	useEffect(() => {
 		const el = ref.current!;
 		const obs = new ResizeObserver(() => {
-			if (engine.current) engine.current.render(angle);
-			else draw(el, p, angle);
+			if (engine.current) engine.current.render(angle, highlight);
+			else draw(el, p, angle, highlight);
 		});
 		obs.observe(el);
 		const exit = (e: KeyboardEvent) => {
@@ -171,7 +184,7 @@ export function View({ p, t }: { p: Config; t: string[] }) {
 			obs.disconnect();
 			window.removeEventListener("keydown", exit);
 		};
-	}, [p, angle]);
+	}, [p, angle, highlight]);
 	function move(dx: number, dy: number, z = 1) {
 		set(([x, y, s]) => [x + dx, y + dy, Math.max(0.45, Math.min(4, s * z))]);
 	}

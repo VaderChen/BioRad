@@ -1,3 +1,10 @@
+import { Future, archive, type Reserved } from "./Future";
+import { Fibers } from "./Fibers";
+import { fiberDefaults, fiberEstimate } from "./model";
+import { metals, labels } from "./materials";
+import { MaterialResults } from "./MaterialPanel";
+import { Derivation, tabs } from "./Derivation";
+import { Study } from "./Study";
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -20,7 +27,14 @@ import {
 	Box,
 } from "lucide-react";
 import { words, languages } from "./i18n";
-import { defaults, coatings, type Config, type simulate } from "./model";
+import {
+	geometry,
+	thickness,
+	defaults,
+	coatings,
+	type Config,
+	type simulate,
+} from "./model";
 import { View } from "./view";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
@@ -39,6 +53,14 @@ function App() {
 		[results, save] = useState<Result[]>([]),
 		[busy, run] = useState(true),
 		[error, fail] = useState(false);
+	const [math, showMath] = useState(location.hash === "#math");
+	useEffect(() => {
+		const sync = () => showMath(location.hash === "#math");
+		window.addEventListener("hashchange", sync);
+		return () => window.removeEventListener("hashchange", sync);
+	}, []);
+	const [future, store] = useState<Reserved>({});
+	const [fibers, setFibers] = useState(fiberDefaults);
 	const dialog = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		document.documentElement.lang = languages[i];
@@ -103,7 +125,13 @@ function App() {
 				[
 					JSON.stringify(
 						{
-							version: 1,
+							baseMaterial: metals[p.metal],
+							version: 3,
+							research: archive(future),
+							fiberStudy: p.tree
+								? fiberEstimate(r.area, p.metal, fibers)
+								: undefined,
+							geometrySI: { ...geometry(p), thickness },
 							model: "isothermal direct escape",
 							seed: 42,
 							spaceK: 2.725,
@@ -133,14 +161,24 @@ function App() {
 						<Orbit />
 						BioRad
 					</strong>
-					<a className="active" href="#sim">
-						<Box />
-						{t[0]}
-					</a>
-					<button type="button" onClick={() => dialog.current?.showModal()}>
-						<BookOpen />
-						{t[1]}
-					</button>
+					<div className="tabs">
+						<a
+							className={!math ? "active" : ""}
+							aria-current={!math ? "page" : undefined}
+							href="#demo"
+						>
+							<Box />
+							{tabs[i][0]}
+						</a>
+						<a
+							className={math ? "active" : ""}
+							aria-current={math ? "page" : undefined}
+							href="#math"
+						>
+							<BookOpen />
+							{tabs[i][1]}
+						</a>
+					</div>
 					<a
 						className="git"
 						href="https://github.com/VaderChen/BioRad"
@@ -171,124 +209,162 @@ function App() {
 			<main id="sim">
 				<div className="intro">
 					<div>
-						<h1>{t[2]}</h1>
-						<p>{t[33]}</p>
+						<h1>{math ? tabs[i][1] : t[2]}</h1>
+						<p>{math ? tabs[i][2] : t[33]}</p>
 					</div>
 					<button type="button" disabled={!r} onClick={download}>
 						<Download />
 						{t[15]}
 					</button>
 				</div>
-				<div className="workspace">
-					<View p={p} t={t} />
-					<aside>
-						<h2>
-							<SlidersHorizontal />
-							{t[3]}
-							<button
-								type="button"
-								title={t[23]}
-								onClick={() => change(defaults)}
-							>
-								<RotateCcw />
-							</button>
-						</h2>
-						<div>{t[37]}</div>
-						<div className="switch">
-							{[Leaf, PanelsTopLeft].map((Icon, j) => (
+				{math ? (
+					<Derivation fibers={fibers} p={p} t={t} lang={i} result={r} />
+				) : (
+					<>
+						<div className="workspace">
+							<View p={p} t={t} />
+							<aside>
+								<h2>
+									<SlidersHorizontal />
+									{t[3]}
+									<button
+										type="button"
+										title={t[23]}
+										onClick={() => {
+											setFibers(fiberDefaults);
+											change(defaults);
+										}}
+									>
+										<RotateCcw />
+									</button>
+								</h2>
+								<div>{t[37]}</div>
+								<div className="switch">
+									{[Leaf, PanelsTopLeft].map((Icon, j) => (
+										<button
+											type="button"
+											key={t[j + 4]}
+											aria-pressed={p.tree === (j === 0)}
+											onClick={() => change({ tree: j === 0 })}
+										>
+											<Icon />
+											{t[j + 4]}
+										</button>
+									))}
+								</div>
+								{p.tree ? (
+									<>
+										{slider("levels", 6, 3, 8)}
+										{slider("size", 7, 10, 20, "cm")}
+										{slider("angle", 8, 43, 73, "°")}
+									</>
+								) : (
+									<>
+										{slider("width", 9, 20, 200, "cm")}
+										{slider("height", 10, 20, 200, "cm")}
+									</>
+								)}
+								<label>
+									{labels[i][0]}
+									<select
+										id="metal"
+										value={p.metal}
+										onChange={(e) => change({ metal: +e.target.value })}
+									>
+										{metals.map((m, j) => (
+											<option key={m.name} value={j}>
+												{m.name} · {m.k} W/(m·K)
+											</option>
+										))}
+									</select>
+								</label>
+								<label>
+									{t[11]}
+									<select
+										value={p.material}
+										onChange={(e) => change({ material: +e.target.value })}
+									>
+										{coatings.map((v, j) => (
+											<option key={v} value={j}>
+												{t[30 + j]}　ε = {v.toFixed(2)}
+											</option>
+										))}
+									</select>
+								</label>
+								{slider("temp", 12, 200, 600, "K")}
 								<button
 									type="button"
-									key={t[j + 4]}
-									aria-pressed={p.tree === (j === 0)}
-									onClick={() => change({ tree: j === 0 })}
+									className="run"
+									disabled={busy}
+									onClick={() => {
+										fail(false);
+										run(true);
+									}}
 								>
-									<Icon />
-									{t[j + 4]}
+									<Play fill="currentColor" />
+									{busy ? t[14] : t[13]}
 								</button>
-							))}
+							</aside>
 						</div>
-						{p.tree ? (
-							<>
-								{slider("levels", 6, 3, 8)}
-								{slider("size", 7, 10, 20, "cm")}
-								{slider("angle", 8, 0, 90, "°")}
-							</>
-						) : (
-							<>
-								{slider("width", 9, 20, 200, "cm")}
-								{slider("height", 10, 20, 200, "cm")}
-							</>
-						)}
-						<hr />
-						<label>
-							{t[11]}
-							<select
-								value={p.material}
-								onChange={(e) => change({ material: +e.target.value })}
-							>
-								{coatings.map((v, j) => (
-									<option key={v} value={j}>
-										{t[30 + j]}　ε = {v.toFixed(2)}
-									</option>
+						<section className="results" aria-live="polite">
+							<h2>
+								<Activity />
+								{t[34]}
+								<button
+									type="button"
+									onClick={() => dialog.current?.showModal()}
+								>
+									<Info />
+									{t[21]}
+								</button>
+							</h2>
+							{error && t[35]}
+							<div className="metrics">
+								{[Sun, Eye, Scan, Layers].map((Icon, j) => (
+									<div key={t[17 + j]}>
+										<Icon />
+										{t[17 + j]}
+										<b>
+											{r
+												? [r.power, r.visibility * 100, r.effective, r.area][
+														j
+													].toFixed(j < 2 ? 1 : 3)
+												: "—"}{" "}
+											<small>{["W", "%", "m²", "m²"][j]}</small>
+										</b>
+									</div>
 								))}
-							</select>
-						</label>
-						{slider("temp", 12, 200, 600, "K")}
-						<button
-							type="button"
-							className="run"
-							disabled={busy}
-							onClick={() => {
-								fail(false);
-								run(true);
-							}}
-						>
-							<Play fill="currentColor" />
-							{busy ? t[14] : t[13]}
-						</button>
-					</aside>
-				</div>
-				<section className="results" aria-live="polite">
-					<h2>
-						<Activity />
-						{t[34]}
-						<button type="button" onClick={() => dialog.current?.showModal()}>
-							<Info />
-							{t[21]}
-						</button>
-					</h2>
-					{error && t[35]}
-					<div className="metrics">
-						{[Sun, Eye, Scan, Layers].map((Icon, j) => (
-							<div key={t[17 + j]}>
-								<Icon />
-								{t[17 + j]}
-								<b>
-									{r
-										? [r.power, r.visibility * 100, r.effective, r.area][
-												j
-											].toFixed(j < 2 ? 1 : 3)
-										: "—"}{" "}
-									<small>{["W", "%", "m²", "m²"][j]}</small>
-								</b>
 							</div>
-						))}
-					</div>
-					{r && (
-						<details>
-							<summary>
-								{t[22]} · {t[4]} / {t[5]}
-							</summary>
-							{results.map((v, j) => (
-								<p key={j === 0 ? "a" : "b"}>
-									{t[p.tree === (j === 0) ? 4 : 5]} · {v.power.toFixed(2)} W ·{" "}
-									{v.area.toFixed(3)} m² · {(v.power / v.area).toFixed(2)} W/m²
-								</p>
-							))}
-							{t[25]}
-						</details>
-					)}
-				</section>
+							{r && <MaterialResults lang={i} p={p} r={r} />}
+							{r && (
+								<details>
+									<summary>
+										{t[22]} · {t[4]} / {t[5]}
+									</summary>
+									{results.map((v, j) => (
+										<p key={j === 0 ? "a" : "b"}>
+											{t[p.tree === (j === 0) ? 4 : 5]} · {v.power.toFixed(2)} W
+											· {v.area.toFixed(3)} m² · {(v.power / v.area).toFixed(2)}{" "}
+											W/m²
+										</p>
+									))}
+									{t[25]}
+								</details>
+							)}
+						</section>
+						{p.tree && (
+							<Fibers
+								lang={i}
+								p={p}
+								config={fibers}
+								onChange={setFibers}
+								mass={r?.network.mass}
+							/>
+						)}
+						<Study lang={i} metal={p.metal} key={p.metal} />
+						<Future lang={i} values={future} set={store} />
+					</>
+				)}
 			</main>
 			<dialog ref={dialog}>
 				<h2>

@@ -2,20 +2,22 @@
 
 **Let Nature Evolve the Future of Space Cooling.**
 
-[Open the simulator](https://vaderchen.github.io/BioRad/) · [繁體中文](README.zh-Hant.md) · [Structure and validation](MODEL.md)
+[Demo](https://vaderchen.github.io/BioRad/#demo) · [Math & physics](https://vaderchen.github.io/BioRad/#math) · [繁體中文](README.zh-Hant.md) · [Geometry and validation](MODEL.md) · [Fin benchmark](BENCHMARK.md)
 
-Explore how branching changes the fraction of thermal radiation that reaches space. This first release compares an ideal flat panel with a configurable tree. All calculations run locally in a browser worker. No account, telemetry or server-side simulation. Auto follows your browser language with English fallback. English, Traditional Chinese, Japanese and Korean can also be selected manually.
+BioRad explores how leaf arrangement and heat transport affect radiation to space. Calculation runs in browser workers. No account or telemetry. Auto follows your browser language with English fallback. Select English, Traditional Chinese, Japanese or Korean manually at any time.
 
-Choose a geometry, adjust its dimensions, coating and temperature, then select **Run simulation**. The initial configuration runs automatically. Drag or use the arrow keys to turn the model. Expand **Comparison** for both geometries and download the settings and results as JSON.
+Choose a tree or panel, select a metal and a surface finish, then run the model. The default runs automatically. Drag or use the arrow keys to rotate. Open **Math & physics** to highlight a leaf and check its generating equations, local frame, dimensions and ray count. Export JSON stores geometry in meters, the thermal graph, results, fiber assumptions and research notes. The independent fin study has its own download.
 
 ## Physics
 
-The two large faces of each radiator emit diffusely at a prescribed uniform temperature. Direct heat rejection is estimated as ε σ A F (T⁴ − 2.725⁴), with σ = 5.670374419 × 10⁻⁸ in SI units. F is the area-weighted fraction of outgoing cosine-weighted rays that miss the structure. The isolated panel has F = 1. Supports and rims block rays but contribute no emission. Colors distinguish components. Coating emissivities are illustrative inputs.
+- **Single structural material.** The base, trunk, branches, joints, leaves and proposed microfibers use the same metal. Choose Al 6061-T6, Cu C11000 H01 or AISI 304. Surface finish is a separate optical assumption. Room-temperature constants are approximations across the temperature range.
+- **Isothermal reference.** Both broad faces emit diffusely. Direct rejection is ε σ A F (T⁴ − 2.725⁴). F is the area-weighted escape fraction. Supports and rims block rays without emitting. Colors identify parts.
+- **Conduction estimate.** A separate steady thermal network estimates finite-conductivity losses from the fixed-temperature source. Ideal contacts, direct escape, no reflected or internally redistributed radiation. Panel and tree may differ in mass and size. Tree structural strength has not been validated.
+- **Leaf microfibers.** Specify number density per mm², length and diameter in μm. Identical cylindrical fibers cover both faces on a square lattice. Pitch must exceed diameter. Sidewalls add geometric area. End caps replace footprints. The local cross section and mass estimate are separate from the clean-leaf power model. Fiber shadowing, temperature gradients and attachment strength remain open research questions.
+- **Inactive research inputs.** Composite matrix, reinforcement, volume fraction, layup, material mapping, anisotropic conductivity, porosity, joints, fiber distribution, orbit, aging, loads and limits are saved in the JSON research block only. Blank entries remain null. No composite mixing rule is assumed.
 
-Compare W/m² as well as W. The two designs share temperature and coating but can differ in area, envelope and mass. Intercepted power is excluded from direct escape. There is no reflection, thermal network, stress calculation or flight qualification. Geometry is a proposed idealization. [Detailed assumptions](MODEL.md)
+The 2,000× specific heat rejection target remains unmet. The independent 350 K tapered-fin benchmark screens bending and compares both W/kg and equal-mass power. Its results do not represent the 3D tree.
 
 ## Development
 
-Use Node.js 24 and npm. Run `npm ci`, `npm run dev`. Before contributing run `npm run lint`, `npm test`, `npm run build`, `npx playwright install chromium` and `npm run smoke`. Include a reproducible test when changing physics. GitHub Actions deploys validated main builds to Pages.
-
-Planned work includes GPU cross-checks against the CPU solver, conduction and multiple reflections, then mass-constrained evolution and reproducible benchmarks. MIT license.
+Use Node.js 24 and npm. Run `npm ci` and `npm run dev`. Before contributing run `npm run lint`, `npm test`, `npm run build`, `npx playwright install chromium` and `npm run smoke`. Include reproducible validation for physics changes. GitHub Actions deploys validated main builds to Pages. MIT license.
