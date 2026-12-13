@@ -1,3 +1,4 @@
+import { LoopStudy } from "./LoopStudy";
 import trellis from "../research/trellis.json";
 import zones from "../research/zones.json";
 import leaf from "../research/leaf.json";
@@ -925,6 +926,7 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 						{l("Methods", "計算方法", "計算方法", "계산 방법")} ↗
 					</a>
 				</p>
+				<LoopStudy lang={lang} />
 				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
 				<Eq n={19}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
 				<p>

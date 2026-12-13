@@ -39,6 +39,22 @@ try {
 		const control = page.locator("#foil-gauge");
 		assert.equal(await control.inputValue(), "100");
 		assert.equal(await page.locator("#foil output").innerText(), "5.21×");
+		const loop = page.locator("#loop-study");
+		await loop.locator("summary").click();
+		for (const [k, g] of [
+			["active", "5.643×"],
+			["uniform", "5.692×"],
+			["passive", "5.830×"],
+		]) {
+			await loop.locator("select").selectOption(k);
+			assert.equal(await loop.locator("strong").innerText(), g);
+			if (k === "active")
+				assert.match(
+					await loop.locator("table").innerText(),
+					/24\.575[\s\S]*1\.667/,
+				);
+		}
+		await loop.locator("summary").click();
 		const study = page.locator("#zone-study");
 		await study.locator("summary").click();
 		for (const [k, g] of [
@@ -255,7 +271,7 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 10);
+		assert.equal(await page.locator(".paper table").count(), 11);
 		assert.match(
 			await page.locator(".paper table").nth(6).innerText(),
 			/4\.649×/,
@@ -270,8 +286,12 @@ try {
 			/5\.236×/,
 		);
 		assert.match(
-			await page.locator(".paper table").last().innerText(),
+			await page.locator(".paper table").nth(9).innerText(),
 			/5\.688×[\s\S]*5\.686×[\s\S]*5\.665×/,
+		);
+		assert.match(
+			await page.locator(".paper table").last().innerText(),
+			/5\.830×[\s\S]*5\.643×/,
 		);
 		assert.equal(await page.locator(".paper li a").count(), 15);
 		assert.match(

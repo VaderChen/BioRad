@@ -1,3 +1,4 @@
+import { LoopStudy } from "./LoopStudy";
 import { gains } from "./milestones";
 import zones from "../research/zones.json";
 import study from "../research/leaf.json";
@@ -308,6 +309,7 @@ export function Foil({ lang }: { lang: number }) {
 				)}{" "}
 				<a href="#paper">{l("Paper", "論述", "論文", "논문")} §4.5 ↗</a>
 			</p>
+			<LoopStudy lang={lang} names={names} />
 			<details id="zone-study">
 				<summary>
 					{l(

@@ -107,7 +107,7 @@ function line(n, length, vapor, velocity, cfg) {
 	const area = pi * r * r,
 		outer = r + t;
 	const metal = pi * (outer ** 2 - r ** 2) * s.density;
-	const charge = area * (vapor ? 4 : 760);
+	const charge = area * (vapor ? 4 : (cfg.chargeDensity ?? 760));
 	const stress = (cfg.pressure * (outer ** 2 + r ** 2)) / (outer ** 2 - r ** 2);
 	const inertia = (pi * (outer ** 4 - r ** 4)) / 4;
 	return {
@@ -160,7 +160,8 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 			((cfg.plate + cfg.cover + cfg.ribFraction * cfg.chamber) * s.density +
 				cfg.chamber * 4 +
 				cfg.wickThickness *
-					(cfg.porosity * 760 + (1 - cfg.porosity) * s.density)),
+					(cfg.porosity * (cfg.chargeDensity ?? 760) +
+						(1 - cfg.porosity) * s.density)),
 		vaporMetal: 0,
 		liquidMetal: 0,
 		vaporCharge: 0,
@@ -177,7 +178,8 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 		rad.part.usage,
 		(coverStress * s.safety) / s.yieldStress,
 	);
-	function branch(units, mult, span, half) {
+	if (cfg.assist) mass.pumps = 2 * cfg.assist.kg + cfg.assist.aux;
+	function branch(units, mult, span, half, row) {
 		const count = units.length;
 		let downstream = 0;
 		let carried = 0,
@@ -195,7 +197,15 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 					half ? (cfg.trunkV ?? v) : v,
 					cfg,
 				),
-				b = line(downstream, length, false, half ? (cfg.trunkL ?? l) : l, cfg);
+				b = line(
+					downstream,
+					length,
+					false,
+					half
+						? (cfg.trunkSpeeds?.[j - 1] ?? cfg.trunkL ?? l)
+						: (cfg.rowSpeeds?.[row] ?? l),
+					cfg,
+				);
 			pipes.push([a, b]);
 			for (const pipe of [a, b]) {
 				const key = pipe.vapor ? "vapor" : "liquid";
@@ -224,12 +234,18 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 		}
 		return { pipes, carried, deflection };
 	}
-	const leaves = widths.map((w) =>
-		branch(Array(w).fill({ load: per, number: 1 }), 4, 1 + cfg.panelGap, false),
+	const leaves = widths.map((w, row) =>
+		branch(
+			Array(w).fill({ load: per, number: 1 }),
+			4,
+			1 + cfg.panelGap,
+			false,
+			row,
+		),
 	);
 	const trunk = branch(
 		leaves.map((leaf, j) => ({
-			load: 2 * leaf.carried,
+			load: 2 * leaf.carried + (cfg.assist?.row === j ? cfg.assist.kg : 0),
 			number: 2 * widths[j],
 		})),
 		2,
@@ -381,12 +397,19 @@ function solve(z, i) {
 			last = x;
 		} else hi = w;
 	}
+	if (last && cfg.assist) {
+		const b = cfg.assist.balance(z, last, hot);
+		last.boost = b;
+		last.headroom = b.headroom;
+		last.capUse = b.residual / last.cap;
+	}
 	if (
 		!last ||
 		Math.abs(last.duty - lo) > 1e-5 ||
 		last.mdot > last.rate ||
 		last.capUse > 1 - cfg.reserve ||
 		last.headroom <= 0 ||
+		last.boost?.invalid ||
 		last.wickUse > 1 - cfg.reserve
 	)
 		return;

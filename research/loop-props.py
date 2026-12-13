@@ -6,4 +6,4 @@ def point(c):
     t = c + 273.15
     return dict(**saturation(t), hf=PropsSI("H","T",t,"Q",0,"Acetone"))
 
-print(json.dumps([point(c) for c in range(38, 73)], indent=2))
+print(json.dumps([point(c) for c in range(32, 73)], indent=2))
