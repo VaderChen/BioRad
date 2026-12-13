@@ -1,3 +1,5 @@
+import { foilCases } from "./Foil";
+import arrays from "../research/array.json";
 import { moduleAt } from "./returnPower";
 import gpu from "../research/gpu.json";
 import { rootLabel } from "./root";
@@ -56,6 +58,14 @@ const refs = [
 		"I. Latif et al. (2025). Cooling Matters. Fig. 4. arXiv:2507.16781.",
 		"https://arxiv.org/abs/2507.16781",
 	],
+	[
+		"NASA. CAPL 3 flight experiment. Parallel condensers and a shared return manifold.",
+		"https://ntrs.nasa.gov/citations/20030025293",
+	],
+	[
+		"Matra Marconi Space. Deployable radiators for spacecraft. EP0822139A1 (1998), Figs. 2–3.",
+		"https://patents.google.com/patent/EP0822139A1/en",
+	],
 ];
 function Eq({ n, children }: { n: number; children: string }) {
 	return (
@@ -69,6 +79,7 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 	const l = (en: string, zh: string, ja: string, ko: string) =>
 		[en, zh, ja, ko][lang];
 
+	const array = arrays.searches[2].lightest;
 	const moduleData = moduleAt(source),
 		base = moduleData.results,
 		deep = base[0];
@@ -84,7 +95,7 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 		<main className="paper">
 			<article>
 				<div className="imprint">
-					<span>BIORAD　/　BR–02　·　2026-12-14</span>
+					<span>BIORAD　/　BR–03　·　2026-12-14</span>
 					<button type="button" onClick={() => window.print()}>
 						<Printer />
 						{print}
@@ -283,6 +294,16 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 						"各環境で 1 K 刻みの19点を計算した。基準は384分割、管と箔は 64 × 96 分割で、32 × 48 との差は 0.01% 未満。",
 						"환경마다 1 K 간격으로 19개 온도를 계산했다. 기준 384셀, 관과 박판 64 × 96셀에서 32 × 48셀 대비 출력 차이는 0.01% 미만이다.",
 					)}
+				</p>
+				<p>
+					<strong>
+						{l(
+							"Tables 1–6 retain the historical 1 mm control. For ultra-thin fins see Table 7.",
+							"表一至六沿用歷史 1 mm 對照。超薄鰭片主要驗證請見表七。",
+							"表1～6は従来の 1 mm 基準。極薄フィンの比較は表7を参照。",
+							"표 1–6은 기존 1 mm 기준이다. 초박형 핀 비교는 표 7 참조.",
+						)}
+					</strong>
 				</p>
 				<h2>3　{l("Results", "結果", "結果", "결과")}</h2>
 				<table>
@@ -512,14 +533,147 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 						))}
 					</tbody>
 				</table>
-				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
-				<Eq n={17}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
+				<h3>
+					4.3　
+					{l(
+						"Shared evaporator at 70 °C",
+						"70°C 共用蒸發器",
+						"70 °C の共通蒸発器",
+						"70 °C 공용 증발기",
+					)}
+				</h3>
 				<p>
 					{l(
-						"A warmer root increases modeled rejection across all four cases. Equilibrium requires matching the load in Eq. 17. Specific gain alone cannot establish equal-mass system performance.",
-						"四種環境的模型均顯示提高根溫可增加散熱量。平衡仍須滿足式（17）的熱負載條件。比功率增益無法單獨證明等總質量系統的效能。",
-						"全条件で根元温度とともに放熱量が増加した。平衡には式（17）が必要で、比出力だけでは同質量システムの性能は示せない。",
-						"모든 조건에서 기저 온도가 높아지면 방열량이 증가했다. 평형은 식 (17)을 만족해야 하며 비출력만으로 동일 질량 시스템의 성능을 입증할 수 없다.",
+						"This separate study fixes the root at 70 °C and the mass budget at 1.668 kg. We screened 108,000 branching arrays inspired by parallel leaf veins and capillary loops [13]. The selected 48 panels occupy 24 m². Their shared source covers 0.16 m², eight times the fin contact area.",
+						"本節獨立固定根溫 70°C，總質量預算 1.668 kg。參考平行葉脈及毛細迴路 [13]，篩選 108,000 組分枝陣列。表六候選有 48 片，合計 24 m²。共用熱源介面為 0.16 m²，是鰭片基準的八倍。",
+						"本節では根元を 70 °C、質量上限を 1.668 kg に固定した。平行葉脈と毛細管ループ [13] に基づく 108,000 条件を探索した。表6の48枚は計 24 m² で、熱源面積 0.16 m² は基準の8倍である。",
+						"이 절은 기저 온도 70 °C와 질량 한도 1.668 kg을 고정했다. 평행 잎맥과 모세관 루프 [13]에서 착안한 108,000개 조합을 탐색했다. 표 6의 패널 48개는 총 24 m²이고 열원 면적은 기준의 8배인 0.16 m²이다.",
+					)}
+				</p>
+				<Eq n={17}>Tₑ = Tᵣ − Q(1/h + 1/h꜀ + t/k)/A　　Q = N ṁ (hᵥ − hₗ)</Eq>
+				<p>
+					{l(
+						"Contact and evaporation resistances lower vapor temperature Tₑ. Each panel rejects the vapor-to-return enthalpy difference at flow ṁ. The two trunks feed 12 rows. The model reserves 8 K for subcooling and checks the longest path against 78% of the capillary limit.",
+						"接觸與蒸發熱阻降低蒸氣溫度 Tₑ。兩條主幹供應 12 排，每片以流率 ṁ 乘汽液焓差求散熱量。模型預留 8 K 過冷度，最長路徑的壓降不得超過毛細上限的 78%。",
+						"接触と蒸発の熱抵抗が蒸気温度 Tₑ を下げる。2本の幹から12列に分配し、各流量 ṁ と比エンタルピー差から放熱量を求めた。過冷却度は 8 K、最長経路の圧損は毛細管上限の 78% 以下とした。",
+						"접촉 및 증발 열저항으로 증기 온도 Tₑ가 낮아진다. 두 주관에서 12열로 분배하며 유량 ṁ과 엔탈피 차로 패널 방열량을 계산했다. 과냉각은 8 K, 최장 경로 압력 손실은 모세관 한도의 78% 이하로 정했다.",
+					)}
+				</p>
+				<table>
+					<caption>
+						{l(
+							"Table 6. Array power at 70 °C",
+							"表六　70°C 陣列總功率",
+							"表6　70 °C の総放熱量",
+							"표 6　70 °C 배열 총방열량",
+						)}{" "}
+						· {(array.total * 1000).toFixed(1)} g · ε = 0.76
+					</caption>
+					<thead>
+						<tr>
+							<th>{l("Case", "情境", "条件", "조건")}</th>
+							<th>Tₑ °C</th>
+							<th>Q kW</th>
+							<th>Q/Qref</th>
+						</tr>
+					</thead>
+					<tbody>
+						{array.results.map((x, i) => (
+							<tr key={x.id}>
+								<th>{names[i]}</th>
+								<td>{(x.tev - 273.15).toFixed(2)}</td>
+								<td>{(x.watts / 1000).toFixed(3)}</td>
+								<td>{x.ratio.toFixed(2)}×</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+				<p>
+					{l(
+						"The minimum power ratio falls from 54.39× to 47.50× when blocked emission rises from 4% to 8%. With the original 0.02 m² contact and 4% blockage, even the isothermal deep-space bound is 49.23×. Hardware masses are allowances. Flow distribution, deployment and coating performance require validation.",
+						"放射遮蔽由 4% 增至 8% 時，最低總功率比從 54.39 倍降至 47.50 倍。回到原本 0.02 m² 介面、遮蔽 4% 時，深空等溫上限僅 49.23 倍。部分硬體採質量預算，分流、展開與塗層仍待驗證。",
+						"遮蔽が 4% から 8% になると最低倍率は 54.39 倍から 47.50 倍まで低下する。元の 0.02 m² と遮蔽 4% では深宇宙の等温上限も 49.23 倍である。機器質量は仮定値で、分流、展開、塗膜は要検証である。",
+						"차폐율이 4%에서 8%로 오르면 최소 총출력비는 54.39배에서 47.50배로 낮아진다. 원래 접촉 면적 0.02 m²와 차폐율 4%에서 심우주 등온 상한은 49.23배다. 장비 질량은 가정값이며 분배, 전개 및 코팅 검증이 필요하다.",
+					)}
+				</p>
+				<h3>
+					4.4　
+					{l(
+						"Ultra-thin reference at 70 °C",
+						"70°C 超薄鰭片基準",
+						"70 °C の極薄フィン基準",
+						"70 °C 초박형 핀 기준",
+					)}
+				</h3>
+				<p>
+					{l(
+						"Table 6 uses the historical 1 mm fin. For the primary comparison we replace it with constant-wall parallel tubes and uniform aluminum foil. A spacecraft patent [14] motivates 100 μm per conductive layer. We model a single foil, with the same coating, 0.16 m² source and 1.668 kg budget as the tapered array. Other gauges are sensitivity cases.",
+						"表六的分母沿用歷史 1 mm 鰭片。主要驗證改用等壁平行直管和等厚鋁箔。太空散熱器專利 [14] 每層導熱層厚 100 μm，本研究建模為單層箔，與漸薄陣列共用塗層、0.16 m² 介面及 1.668 kg 預算。其他厚度用於敏感度分析。",
+						"表6は従来の 1 mm フィンを基準とした。主比較には等厚直管と均一厚のアルミ箔を用いた。宇宙用放熱器特許 [14] を参考に 100 μm の単層箔とし、塗膜、0.16 m² の熱源と 1.668 kg の質量上限を共通にした。他の厚さは感度解析である。",
+						"표 6은 기존 1 mm 핀과 비교했다. 주 비교에는 균일 두께의 평행 직관과 알루미늄 포일을 썼다. 우주 방열기 특허 [14]를 참고해 100 μm 단일 포일로 모델링했다. 코팅, 0.16 m² 열원, 1.668 kg 한도는 같고 나머지 두께는 민감도 분석이다.",
+					)}
+				</p>
+				<table>
+					<caption>
+						{l(
+							"Table 7. Straight-tube controls and minimum power ratios",
+							"表七　等壁直管組與四情境最低倍數",
+							"表7　等厚直管と4条件の最小比",
+							"표 7　균일 직관과 네 조건의 최소 배율",
+						)}
+					</caption>
+					<thead>
+						<tr>
+							<th>μm</th>
+							<th>kg</th>
+							<th>m²</th>
+							<th>Q/Q₀</th>
+							<th>(W/kg) / (W/kg)₀</th>
+						</tr>
+					</thead>
+					<tbody>
+						{foilCases.map((x) => (
+							<tr key={x.foil}>
+								<th>{x.foil}</th>
+								<td>{x.total.toFixed(4)}</td>
+								<td>{x.n * 0.5}</td>
+								<td>
+									{Math.min(...x.results.map((y) => y.powerRatio)).toFixed(3)}×
+								</td>
+								<td>
+									{Math.min(...x.results.map((y) => y.specificRatio)).toFixed(
+										3,
+									)}
+									×
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+				<p>
+					{l(
+						"Each gauge uses a single configuration selected for maximum worst-case watts. Deployed area varies. Table 7 compares complete modeled arrays, so it cannot isolate taper alone. No reference yields a 50× gain. The 2–5 μm cases require material and manufacturing validation.",
+						"每個厚度選取四情境最低瓦數最高的固定配置。各案展開面積不同，表七反映整體模型差異，無法單獨歸因於漸薄形態。所有超薄對照都未達 50 倍。2–5 μm 尤須驗證材料與製程。",
+						"各厚さで最小放熱量が最大の構成を選んだ。展開面積も異なり、テーパー単独の効果は分離できない。全比較で 50 倍に届かず、2–5 μm は材料と加工の検証が必要である。",
+						"두께별로 최소 방열량이 최대인 설계를 택했다. 전개 면적이 달라 테이퍼만의 효과를 분리할 수 없다. 모든 비교에서 50배 미달이며 2–5 μm는 소재와 공정 검증이 필요하다.",
+					)}
+				</p>
+				<p>
+					{l(
+						"Matching the 100 μm control at 4 m² reduces the tapered design to 0.524 kg. Its output is 82.9–83.9% of the control. The larger array benefits from extra deployed area.",
+						"將兩案都限制在 100 μm 對照的 4 m² 時，漸薄設計重 0.524 kg，總功率為對照的 82.9–83.9%。擴大展開面積才帶來總功率優勢。",
+						"100 μm 基準と同じ 4 m² では、テーパー型は 0.524 kg で、総出力は基準の 82.9–83.9% にとどまる。展開面積を増やすと総出力が上がる。",
+						"100 μm 기준과 동일한 4 m²에서 테이퍼형은 0.524 kg이고 출력은 기준의 82.9–83.9%이다. 전개 면적을 늘려 총출력이 증가했다.",
+					)}
+				</p>
+				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
+				<Eq n={18}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
+				<p>
+					{l(
+						"A warmer root increases modeled rejection across all four cases. Equilibrium requires matching the load in Eq. 18. Specific gain alone cannot establish equal-mass system performance.",
+						"四種環境的模型均顯示提高根溫可增加散熱量。平衡仍須滿足式（18）的熱負載條件。比功率增益無法單獨證明等總質量系統的效能。",
+						"全条件で根元温度とともに放熱量が増加した。平衡には式（18）が必要で、比出力だけでは同質量システムの性能は示せない。",
+						"모든 조건에서 기저 온도가 높아지면 방열량이 증가했다. 평형은 식 (18)을 만족해야 하며 비출력만으로 동일 질량 시스템의 성능을 입증할 수 없다.",
 					)}
 				</p>
 				<h2>
@@ -532,20 +686,31 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 				</h2>
 				<p>
 					{l(
-						"Only root temperature follows the demo.",
-						"僅根溫與演示連動。",
-						"根元温度のみデモと連動。",
-						"기저 온도만 데모와 연동된다.",
+						"Tables 1, 2, 4 and 5 use the selected root temperature.",
+						"表一、二、四、五與演示根溫連動。",
+						"表1、2、4、5は根元温度と連動。",
+						"표 1, 2, 4, 5는 기저 온도와 연동된다.",
 					)}
 				</p>
 				<div className="sources">
-					{["GPU.md", "gpu.json", "gpu.cjs", "ribs.cjs", "axial.cjs"].map(
-						(file) => (
-							<a key={file} href={repo + file}>
-								{file} ↗
-							</a>
-						),
-					)}
+					{[
+						"FOIL.md",
+						"matched.json",
+						"foil.json",
+						"foil.cjs",
+						"ARRAY.md",
+						"array.json",
+						"array.cjs",
+						"GPU.md",
+						"gpu.json",
+						"gpu.cjs",
+						"ribs.cjs",
+						"axial.cjs",
+					].map((file) => (
+						<a key={file} href={repo + file}>
+							{file} ↗
+						</a>
+					))}
 				</div>
 				<h2>{l("References", "參考文獻", "参考文献", "참고문헌")}</h2>
 				<ol>

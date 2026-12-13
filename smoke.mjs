@@ -36,6 +36,16 @@ try {
 	for (const lang of ["ja", "ko", "zh-Hant", "en", "auto"]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("#geometry").count(), 1);
+		const control = page.locator("#foil select");
+		assert.equal(await control.inputValue(), "100");
+		assert.equal(await page.locator("#foil output").innerText(), "4.65×");
+		const areaToggle = page.locator('#foil input[type="checkbox"]');
+		await areaToggle.check();
+		assert.equal(await page.locator("#foil output").innerText(), "0.83×");
+		await areaToggle.uncheck();
+		await control.selectOption("5");
+		assert.equal(await page.locator("#foil output").innerText(), "1.09×");
+		await control.selectOption("100");
 		assert.equal(await page.locator("#geometry optgroup").count(), 4);
 		assert.equal(await page.locator("#geometry option").count(), 11);
 		assert.equal(
@@ -204,7 +214,7 @@ try {
 	await flow.locator("select").selectOption("3");
 	await pump.uncheck();
 	assert.match(await flow.innerText(), /102\.072/);
-	await page.locator('a[href="#paper"]').click();
+	await page.locator('nav a[href="#paper"]').click();
 	await page.reload();
 	for (const [lang, title] of [
 		["zh-Hant", "論述"],
@@ -214,10 +224,18 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 5);
-		assert.equal(await page.locator(".paper .equation").count(), 17);
+		assert.equal(await page.locator(".paper table").count(), 7);
+		assert.match(
+			await page.locator(".paper table").nth(6).innerText(),
+			/4\.649×/,
+		);
+		assert.equal(await page.locator(".paper .equation").count(), 18);
 		assert.match(await page.locator(".paper table").nth(3).innerText(), /200×/);
-		assert.equal(await page.locator(".paper li a").count(), 12);
+		assert.equal(await page.locator(".paper li a").count(), 14);
+		assert.match(
+			await page.locator(".paper table").nth(5).innerText(),
+			/54\.39×/,
+		);
 		assert.match(
 			await page.locator(".paper table").nth(2).innerText(),
 			/474\.62/,

@@ -44,9 +44,11 @@ function validate(p, env, m = 32, n = 48) {
 	const external = sun.direct.map((u, i) => u + earth.direct[i]);
 	const incident = sun.absorbed + earth.absorbed;
 	const dy = L / m;
-	const src =
-		(p.shoe / s.k + 1 / p.contact) / (2 * p.saddle * R * H) +
-		1 / (2 * r * H * htc);
+	// 共用蒸發器時，由已計入上游熱阻的入口蒸氣直接供熱。
+	const src = p.directFeed
+		? 0
+		: (p.shoe / s.k + 1 / p.contact) / (2 * p.saddle * R * H) +
+			1 / (2 * r * H * htc);
 	const data = Array.from({ length: m }, (_, i) => {
 		const t = p.tip + (p.root - p.tip) * (1 - (i + 0.5) / m) ** p.power;
 		return {
@@ -133,7 +135,9 @@ function validate(p, env, m = 32, n = 48) {
 	const watts = 2 * count * q,
 		hyd = flow(q, { ...p, flowFraction: frac }, d);
 	const peak = (max(...data.map((x) => x.q)) * L) / q;
-	const capUse = hyd.ratio + ((peak - 1) * hyd.condenser) / hyd.cap;
+	const localEvap = p.directFeed ? 0 : hyd.evaporator;
+	const capUse =
+		(hyd.liquid + hyd.gas + localEvap + peak * hyd.condenser) / hyd.cap;
 	// 管內層流的摩擦壓降正比於流量，耗散積分因此使用流量平方。
 	let remain = q,
 		square = 0,
@@ -148,11 +152,18 @@ function validate(p, env, m = 32, n = 48) {
 	const liquidRate = watts / high.latent / high.liquid;
 	const vaporRate = watts / high.latent / low.vapor;
 	const liquidW =
-		liquidRate * (equivalent.liquid + hyd.evaporator + cond * hyd.condenser);
+		liquidRate * (equivalent.liquid + localEvap + cond * hyd.condenser);
 	const vaporW = vaporRate * equivalent.gas;
-	const drop = hyd.liquid + hyd.evaporator + peak * hyd.condenser;
+	const drop = hyd.liquid + localEvap + peak * hyd.condenser;
 	const emitted = watts + incident * 2 * count * L;
 	return {
+		...(p.directFeed
+			? {
+					gasRe: hyd.gasRe,
+					liquidRe: hyd.liquidRe,
+					wickDrop: peak * hyd.condenser,
+				}
+			: {}),
 		watts,
 		specific: watts / d.mass,
 		energy,

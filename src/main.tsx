@@ -1,3 +1,4 @@
+import { Foil } from "./Foil";
 import { kelvin, root, rootLabel } from "./root";
 import { ReturnPanel } from "./ReturnPanel";
 import { Paper, paperLabel } from "./Paper";
@@ -489,6 +490,7 @@ function App() {
 									mass={r?.network.mass}
 								/>
 							)}
+							<Foil lang={i} />
 							<Study source={p.temp} lang={i} metal={p.metal} key={p.metal} />
 							<ReturnPanel source={p.temp} lang={i} />
 							<Future lang={i} values={future} set={store} />

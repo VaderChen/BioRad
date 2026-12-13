@@ -8,6 +8,10 @@ BioRad explores how leaf arrangement and heat transport affect radiation to spac
 
 Choose a tree or panel, select a metal and a surface finish, then run the model. The default runs automatically. Drag or use the arrow keys to rotate. Open **Math & physics** to highlight a leaf and check its generating equations, local frame, dimensions and ray count. Export JSON stores geometry in meters, the thermal graph, results, fiber assumptions and research notes. The independent fin study has its own download.
 
+## Primary comparison at 70 °C
+
+The [ultra-thin fin study](research/FOIL.md) compares complete modeled arrays under a 1.668 kg budget. The default 100 μm conductive layer follows a [spacecraft radiator patent](https://patents.google.com/patent/EP0822139A1/en). The tapered array uses 24 m² against 4 m² and reaches 4.65× minimum total power. At equal area it delivers 82.9–83.9% of the control. None of the seven foil cases reaches 50×. The older 1 mm benchmark and module W/kg figures below are historical comparisons.
+
 ## Nominal equilibrium
 
 The radiator root defaults to **70 °C (343.15 K)**. The 54–72 °C sensitivity range follows [H100 measurements under load](https://arxiv.org/abs/2507.16781). These were GPU readings. The root is an assumed boundary and the GPU needs a temperature difference to transfer heat through a finite resistance. The [new study](research/GPU.md) recomputes all 76 cases at matching root temperatures.

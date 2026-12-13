@@ -19,6 +19,9 @@ jobs:
       - run: |
           npx tsc --ignoreConfig --target es2022 --module commonjs --outDir "$RUNNER_TEMP/gpu" --skipLibCheck src/benchmark.ts
           node research/gpu.cjs "$RUNNER_TEMP/gpu" --check
+      - run: node research/check-array.cjs
+      - run: node research/foil.cjs --check
+      - run: node research/matched.cjs --check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke

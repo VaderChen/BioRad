@@ -1,0 +1,366 @@
+// 共用根部、兩支主幹、每排左右對稱的平行葉脈。所有內部量採 SI。
+const { validate } = require("./axial.cjs");
+const { cases, structure } = require("./ribs.cjs");
+const designs = require("./coatings.json");
+const fluid = require("./fluid.cjs");
+const table = require("./loop-fluid.json");
+const { spec: s } = require("./elytron.json");
+const ref = require("./gpu.json").rows.find((z) => z.c === 70);
+const { PI: pi, max, min, sqrt } = Math;
+const settings = {
+	root: ref.source,
+	budget: 1.668,
+	panelGap: 0.05,
+	rowGap: 0.05,
+	pressure: 220000,
+	pore: 1.25e-6,
+	wickThickness: 0.0003,
+	porosity: 0.65,
+	area: 0.2,
+	film: 20000,
+	contact: 250000,
+	plate: 0.00015,
+	cover: 0.0001,
+	ribFraction: 0.04,
+	chamber: 0.001,
+	hardware: 0.12,
+	joint: 0.001,
+	deployment: 0.002,
+	harness: 0.001,
+	stowSpan: 0.1,
+	acceleration: 0.001 * 9.80665,
+	shade: 0.04,
+	subcool: 8,
+	minor: 1.5,
+	gravity: 0,
+	reserve: 0.22,
+};
+function lookup(key, value) {
+	let i = table.findIndex((x) => x[key] >= value);
+	if (i < 0 || value < table[0][key]) throw RangeError("丙酮物性超界");
+	const hi = table[i],
+		lo = table[i - 1] ?? hi;
+	const w = i ? (value - lo[key]) / (hi[key] - lo[key]) : 1;
+	const z = {};
+	for (const k in hi) z[k] = lo[k] + w * (hi[k] - lo[k]);
+	return z;
+}
+const sat = (t) => lookup("T", t);
+function radiator(index, mesh = 32, design = designs[index].design) {
+	const part = structure(design, 1024);
+	const cache = new Map();
+	function point(c, i) {
+		const key = c * 10 + i;
+		if (!cache.has(key)) {
+			const source = c + 273.15;
+			const x = validate(
+				{ ...design, directFeed: true, source, fluid: fluid(source) },
+				cases[i].env,
+				mesh,
+				mesh * 1.5,
+			);
+			if (
+				x.gasRe > 1900 ||
+				x.liquidRe > 1900 ||
+				x.wall < source - 13 ||
+				x.energy > 1e-6 ||
+				x.residual > 1e-7
+			)
+				throw Error("局部流動或能量超界");
+			cache.set(key, x);
+		}
+		return cache.get(key);
+	}
+	function sample(t, i) {
+		const c = t - 273.15,
+			a = Math.floor(c),
+			w = c - a;
+		const left = point(a, i),
+			right = w ? point(a + 1, i) : left;
+		const z = {};
+		for (const k of [
+			"emitted",
+			"absorbed",
+			"drop",
+			"gasDrop",
+			"cap",
+			"wickDrop",
+		])
+			z[k] = left[k] * (1 - w) + right[k] * w;
+		return z;
+	}
+	return { sample, part, index, design };
+}
+// 依設計質量流量分級選徑。每段以入口全流量求壓降，末段也不折半。
+function line(n, length, vapor, velocity, cfg) {
+	const rho = vapor ? 2.55 : 730;
+	const r = Math.ceil(sqrt((n * 0.0012) / (pi * rho * velocity)) * 1e4) / 1e4;
+	const t = max(
+		vapor ? (cfg.minVaporWall ?? 8e-6) : 8e-6,
+		Math.ceil((1e6 * cfg.pressure * r) / ((0.7 * s.yieldStress) / s.safety)) /
+			1e6,
+	);
+	const area = pi * r * r,
+		outer = r + t;
+	const metal = pi * (outer ** 2 - r ** 2) * s.density;
+	const charge = area * (vapor ? 4 : 760);
+	const stress = (cfg.pressure * (outer ** 2 + r ** 2)) / (outer ** 2 - r ** 2);
+	const inertia = (pi * (outer ** 4 - r ** 4)) / 4;
+	return {
+		n,
+		length,
+		vapor,
+		r,
+		area,
+		outer,
+		metal,
+		charge,
+		stress,
+		inertia,
+		t,
+	};
+}
+function pipeDrop(pipe, rate, prop, cfg) {
+	const { vapor, area, n, r, length } = pipe;
+	const rho = vapor ? prop.vapor : prop.liquid;
+	const v = (n * rate) / (rho * area),
+		mu = vapor ? 9e-6 : 0.00029;
+	const re = (rho * v * 2 * r) / mu;
+	// 光滑管層流與含 1 μm 粗糙度的 Haaland 近似，過渡區採較大者。
+	const f = max(
+		64 / re,
+		1 /
+			(-1.8 * Math.log10((1e-6 / (7.4 * r)) ** 1.11 + 6.9 / max(2300, re))) **
+				2,
+	);
+	return { v, dp: (((f * length) / (2 * r) + cfg.minor) * rho * v * v) / 2 };
+}
+function layout(rad, rows, cols, v, l, cfg = settings) {
+	const n = 4 * rows * cols,
+		per = rad.part.mass + cfg.deployment + cfg.joint + cfg.harness;
+	const mass = {
+		panels: n * rad.part.mass,
+		deploy: n * cfg.deployment,
+		joints: n * cfg.joint,
+		harness: n * cfg.harness,
+		hardware: cfg.hardware,
+		evaporator:
+			cfg.area *
+			((cfg.plate + cfg.cover + cfg.ribFraction * cfg.chamber) * s.density +
+				cfg.chamber * 4 +
+				cfg.wickThickness *
+					(cfg.porosity * 760 + (1 - cfg.porosity) * s.density)),
+		vaporMetal: 0,
+		liquidMetal: 0,
+		vaporCharge: 0,
+		liquidCharge: 0,
+	};
+	// 受壓蓋板局部簡支條帶，肋距 2 mm。
+	const coverStress =
+		0.75 * cfg.pressure * (0.002 / min(cfg.plate, cfg.cover)) ** 2;
+	let usage = max(rad.part.usage, (coverStress * s.safety) / s.yieldStress);
+	function branch(count, factor, mult, span, tips, load, half) {
+		let carried = 0,
+			moment = 0,
+			deflection = 0;
+		const pipes = [];
+		for (let j = 1; j <= count; j++) {
+			const length = half && j === count ? span / 2 : span;
+			const a = line(j * factor, length, true, v, cfg),
+				b = line(j * factor, length, false, l, cfg);
+			pipes.push([a, b]);
+			for (const pipe of [a, b]) {
+				const key = pipe.vapor ? "vapor" : "liquid";
+				mass[key + "Metal"] += mult * length * pipe.metal;
+				mass[key + "Charge"] += mult * length * pipe.charge;
+				usage = max(usage, (pipe.stress * s.safety) / s.yieldStress);
+			}
+			const self = length * (a.metal + b.metal + a.charge + b.charge);
+			const bending =
+				moment + cfg.acceleration * length * (carried + load + self / 2);
+			// 收納時假設離散托架。展開後以蒸氣管承受兩條管與下游質量。
+			const stow =
+				(s.acceleration * ((self + tips) / length) * cfg.stowSpan ** 2) / 8;
+			const stress = (max(stow, bending) * a.outer) / a.inertia;
+			const buckling =
+				(0.2 * s.E * a.t) / (a.outer * sqrt(3 * (1 - 0.33 ** 2)));
+			const arm = (j - 1) * span + length / 2;
+			deflection += (bending * length * arm) / (s.E * a.inertia);
+			usage = max(
+				usage,
+				(stress * s.safety) / buckling,
+				((stress + a.stress) * s.safety) / s.yieldStress,
+			);
+			carried += self + load;
+			moment = bending;
+		}
+		return { pipes, carried, deflection };
+	}
+	const leaf = branch(cols, 1, rows * 4, 1 + cfg.panelGap, per, per, false);
+	const trunk = branch(
+		rows,
+		cols * 2,
+		2,
+		0.5 + cfg.rowGap,
+		2 * leaf.carried,
+		2 * leaf.carried,
+		true,
+	);
+	const sag = trunk.deflection + leaf.deflection;
+	usage = max(usage, sag / s.maxSag);
+	const total = Object.values(mass).reduce((a, b) => a + b, 0);
+	const path = [...trunk.pipes, ...leaf.pipes];
+	const width = 2 * cols * (1 + cfg.panelGap),
+		height = 2 * rows * (0.5 + cfg.rowGap);
+	const fit = path.every(
+		([a, b], i) => 2 * (a.outer + b.outer) < (i < rows ? cfg.panelGap : 0.02),
+	);
+	return {
+		n,
+		rows,
+		cols,
+		v,
+		l,
+		mass,
+		total,
+		usage,
+		sag,
+		fit,
+		width,
+		height,
+		path,
+		rad,
+		cfg,
+	};
+}
+function solve(z, i) {
+	const { n, rad, path, cfg } = z;
+	const hot = sat(cfg.root);
+	const resistance =
+		(1 / cfg.film + 1 / cfg.contact + cfg.plate / s.k) / cfg.area;
+	const cap = (2 * hot.tension * 0.85) / cfg.pore;
+	function state(w) {
+		const tev = cfg.root - n * w * resistance;
+		if (tev < 327.15) return;
+		const evap = sat(tev);
+		// 以根部潛熱估算流量上界，再檢驗實際焓差。
+		const rate = w / hot.latent;
+		// 共用蒸發器兩側出氣。等效 1 m 寬的淺腔，保守以全流量走半寬。
+		const gas = sat(tev - 4);
+		const u =
+			(n * rate) / (2 * gas.vapor * cfg.chamber * (1 - cfg.ribFraction));
+		const diameter = (2 * cfg.chamber * 0.00192) / (cfg.chamber + 0.00192);
+		const reynolds = (gas.vapor * u * diameter) / 9e-6;
+		const collector =
+			(((max(96 / reynolds, 0.05) * cfg.area) / (2 * diameter) + 2) *
+				gas.vapor *
+				u *
+				u) /
+			2;
+		let vapor = collector,
+			liquid = 0,
+			speed = u;
+		for (const [a, b] of path) {
+			const va = pipeDrop(a, rate, sat(tev - 4), cfg),
+				lb = pipeDrop(b, rate, hot, cfg);
+			speed = max(speed, va.v);
+			vapor += va.dp;
+			liquid += lb.dp;
+		}
+		if (speed > 35 || vapor > evap.pressure - sat(tev - 4).pressure) return;
+		const tin = lookup("pressure", evap.pressure - vapor).T;
+		if (tin < 327.15 + cfg.subcool) return;
+		const x = rad.sample(tin, i);
+		const tc = lookup("pressure", evap.pressure - vapor - x.gasDrop).T;
+		if (tc - cfg.subcool < 327.15) return;
+		const cool = sat(tc - cfg.subcool),
+			cond = sat(tc);
+		const y = rad.sample(cool.T, i);
+		const a = x.emitted * (1 - cfg.shade) - x.absorbed;
+		const b = y.emitted * (1 - cfg.shade) - y.absorbed;
+		const latent = evap.hf + evap.latent - cond.hf,
+			sensible = cond.hf - cool.hf;
+		if (a <= 0 || b <= 0 || latent < hot.latent) return;
+		const mdot = 1 / (latent / a + sensible / b);
+		const duty = mdot * (latent + sensible);
+		const wick =
+			(0.00029 * cfg.wickThickness * n * rate) /
+			(hot.liquid * cfg.area * ((cfg.porosity * cfg.pore ** 2) / 16));
+		const drop =
+			wick +
+			vapor +
+			liquid +
+			x.drop +
+			x.gasDrop +
+			(hot.liquid * (cfg.gravity + cfg.acceleration) * (z.height + z.width)) /
+				2;
+		const headroom = evap.pressure - drop - cool.pressure;
+		return {
+			duty,
+			tev,
+			tin,
+			tc,
+			returnK: cool.T,
+			mdot,
+			rate,
+			subcoolFraction: (mdot * sensible) / b,
+			latent,
+			sensible,
+			collector,
+			vapor,
+			liquid,
+			wick,
+			branch: x.drop + x.gasDrop,
+			speed,
+			cap,
+			drop,
+			capUse: drop / cap,
+			headroom,
+			wickUse: x.wickDrop / ((x.cap * 5e-6) / min(5e-6, rad.design.wc / 4)),
+		};
+	}
+	let lo = 0,
+		hi = 600,
+		last;
+	for (let j = 0; j < 31; j++) {
+		const w = (lo + hi) / 2,
+			x = state(w);
+		if (x && x.duty > w) {
+			lo = w;
+			last = x;
+		} else hi = w;
+	}
+	if (
+		!last ||
+		Math.abs(last.duty - lo) > 1e-5 ||
+		last.mdot > last.rate ||
+		last.capUse > 1 - cfg.reserve ||
+		last.headroom <= 0 ||
+		last.wickUse > 1 - cfg.reserve
+	)
+		return;
+	const watts = n * last.duty;
+	return {
+		id: cases[i].env.id,
+		...last,
+		watts,
+		ratio: watts / ref.results[i].baseline.watts,
+	};
+}
+function evaluate(z) {
+	if (z.total > z.cfg.budget || !z.fit || z.usage > 1) return;
+	const results = [];
+	for (let i = 0; i < 4; i++) {
+		const x = solve(z, i);
+		if (!x) return;
+		results.push(x);
+	}
+	const { rad, path, cfg, ...shape } = z;
+	return {
+		...shape,
+		index: rad.index,
+		results,
+		gain: min(...results.map((x) => x.ratio)),
+	};
+}
+module.exports = { settings, radiator, layout, solve, evaluate, pipeDrop, sat };
