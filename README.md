@@ -10,6 +10,8 @@ Choose a tree or panel, select a metal and a surface finish, then run the model.
 
 ## Primary comparison at 70 °C
 
+The [two-sided study](research/BIFACIAL.md) models a 1.6393 kg, 32 m² radiator at 70 °C. Its minimum net power ratio against the original 100 μm reference is 6.058× with Earth flux split equally and direct sunlight on the front. Moving all Earth flux to the nanotube side reduces it to 4.953×. Coating properties and stowage are unverified. Explore the flux split in the demo and Paper §4.9.
+
 The [liquid return study](research/RETURN.md) predicts a minimum 5.830× net power ratio for a 1.6380 kg, 30 m² capillary array against the original 100 μm reference. Including hardware and electricity, the twin-pump design reaches 5.643×. The minimum ratio of the capillary design to the 2 μm uniform control is 1.020×. See Liquid return at 70 °C in the demo and Paper §4.8.
 
 The [launch support study](research/TRELLIS.md) predicts a minimum 5.688× net power ratio for a 1.6354 kg array deploying 28 m² against the original 4 m², 100 μm reference. A 2 μm uniform foil with the same support concept reaches 5.665×. Holding layout and foil thickness fixed, tapered walls add about 0.04% power and 3.32 g. Support contact and release remain untested. See Paper §4.7.

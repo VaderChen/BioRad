@@ -39,6 +39,19 @@ try {
 		const control = page.locator("#foil-gauge");
 		assert.equal(await control.inputValue(), "100");
 		assert.equal(await page.locator("#foil output").innerText(), "5.21×");
+		const bifacial = page.locator("#bifacial");
+		await bifacial.locator("summary").click();
+		const range = bifacial.locator("input");
+		for (const [key, g] of [
+			["Home", "6.599×"],
+			["End", "4.953×"],
+			["ArrowLeft", "5.650×"],
+			["ArrowLeft", "6.058×"],
+		]) {
+			await range.press(key);
+			assert.equal(await bifacial.locator("strong").innerText(), g);
+		}
+		await bifacial.locator("summary").click();
 		const loop = page.locator("#loop-study");
 		await loop.locator("summary").click();
 		for (const [k, g] of [
@@ -271,7 +284,7 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 11);
+		assert.equal(await page.locator(".paper table").count(), 12);
 		assert.match(
 			await page.locator(".paper table").nth(6).innerText(),
 			/4\.649×/,
@@ -290,10 +303,14 @@ try {
 			/5\.688×[\s\S]*5\.686×[\s\S]*5\.665×/,
 		);
 		assert.match(
-			await page.locator(".paper table").last().innerText(),
+			await page.locator(".paper table").nth(10).innerText(),
 			/5\.830×[\s\S]*5\.643×/,
 		);
-		assert.equal(await page.locator(".paper li a").count(), 15);
+		assert.match(
+			await page.locator(".paper table").last().innerText(),
+			/6\.058×[\s\S]*4\.953×/,
+		);
+		assert.equal(await page.locator(".paper li a").count(), 16);
 		assert.match(
 			await page.locator(".paper table").nth(7).innerText(),
 			/5\.208×/,

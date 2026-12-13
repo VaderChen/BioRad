@@ -27,6 +27,8 @@ jobs:
       - run: node research/check-zones.cjs
       - run: node research/check-trellis.cjs
       - run: node research/check-return.cjs
+      - run: node research/band.cjs
+      - run: node research/check-bifacial.cjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke

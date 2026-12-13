@@ -39,10 +39,36 @@ function validate(p, env, m = 32, n = 48) {
 			throw Error("外來照射未閉合");
 		return { direct, absorbed, wall: a * incident };
 	}
-	const sun = scatter(alpha, env.solar + env.albedo),
-		earth = scatter(e, env.ir);
-	const external = sun.direct.map((u, i) => u + earth.direct[i]);
-	const incident = sun.absorbed + earth.absorbed;
+	// 可選異面塗層。兩面各自閉合外照及多次反射，薄箔共用厚度方向溫度。
+	const rear = p.rear;
+	const er = rear ? rear.epsilon + (env.epsilon ?? s.epsilon) - s.epsilon : e;
+	const ar = rear
+		? rear.coverage == null
+			? min(1, rear.alpha + (env.alpha ?? s.alpha) - s.alpha)
+			: alpha * (1 - rear.coverage) +
+				rear.coverage *
+					min(1, rear.forestAlpha + (env.alpha ?? s.alpha) - s.alpha)
+		: alpha;
+	const short = env.solar + env.albedo;
+	const backSun = rear ? env.solar * rear.solar + env.albedo * rear.albedo : 0;
+	const backIR = rear ? env.ir * rear.ir : 0;
+	if (
+		[
+			e,
+			alpha,
+			er,
+			ar,
+			...(rear ? [rear.solar, rear.albedo, rear.ir] : []),
+		].some((x) => !(x >= 0 && x <= 1))
+	)
+		throw RangeError("光學係數或入射比例超界");
+	const fields = [scatter(alpha, short - backSun), scatter(e, env.ir - backIR)];
+	if (rear) fields.push(scatter(ar, backSun), scatter(er, backIR));
+	const external = shape.map((_, i) =>
+		fields.reduce((sum, x) => sum + x.direct[i], 0),
+	);
+	const incident = fields.reduce((sum, x) => sum + x.absorbed, 0);
+
 	const dy = L / m;
 	// 共用蒸發器時，由已計入上游熱阻的入口蒸氣直接供熱。
 	const src = p.directFeed
@@ -57,6 +83,7 @@ function validate(p, env, m = 32, n = 48) {
 			mid: 320,
 			wall: 342,
 			jt: e * B(342),
+			jr: er * B(342),
 		};
 	});
 	let q = 10 * L,
@@ -78,7 +105,10 @@ function validate(p, env, m = 32, n = 48) {
 			integral += dy * (remain - 0.5 * y.q * dy);
 			remain -= y.q * dy;
 			const wall = evap - f.dT - y.q / (2 * r * htc);
-			const old = y.jt;
+			const old = y.jt,
+				back = y.jr;
+			let reflBack = 0,
+				escBack = 0;
 			let refl = 0,
 				esc = 0,
 				fin = 0,
@@ -87,6 +117,8 @@ function validate(p, env, m = 32, n = 48) {
 				T = y.mid;
 				fin = 0;
 				refl = 0;
+				reflBack = 0;
+				escBack = 0;
 				esc = 0;
 				let dt = 1,
 					dq = 0;
@@ -97,8 +129,14 @@ function validate(p, env, m = 32, n = 48) {
 					const J = e * B(mid) + (1 - e) * inc;
 					refl += weights[i] * J;
 					esc += 2 * dx * F[i] * J;
-					fin += dx * (2 * (J - inc) - external[i]);
-					dq += dx * 8 * e * s.sigma * mid ** 3 * dm;
+					if (rear) {
+						const ir = shape[i] * back,
+							jr = er * B(mid) + (1 - er) * ir;
+						reflBack += weights[i] * jr;
+						escBack += 2 * dx * F[i] * jr;
+						fin += dx * (J - inc + jr - ir - external[i]);
+					} else fin += dx * (2 * (J - inc) - external[i]);
+					dq += dx * 4 * (e + er) * s.sigma * mid ** 3 * dm;
 					T = mid + (0.5 * dx * fin) / (s.k * h);
 					dt = dm + (0.5 * dx * dq) / (s.k * h);
 				}
@@ -108,8 +146,19 @@ function validate(p, env, m = 32, n = 48) {
 			}
 			const rec = tube * old + refl;
 			y.jt = e * B(wall) + (1 - e) * rec;
-			const direct = 2 * (pi * R * space * y.jt + esc) - incident;
-			const via = 2 * fin + pi * R * (2 * (y.jt - rec) - sun.wall - earth.wall);
+			const recBack = tube * back + reflBack;
+			if (rear) y.jr = er * B(wall) + (1 - er) * recBack;
+			const direct = rear
+				? pi * R * space * (y.jt + y.jr) + esc + escBack - incident
+				: 2 * (pi * R * space * y.jt + esc) - incident;
+			const via =
+				2 * fin +
+				pi *
+					R *
+					((rear ? y.jt - rec + y.jr - recBack : 2 * (y.jt - rec)) -
+						fields[0].wall -
+						fields[1].wall -
+						(rear ? fields[2].wall + fields[3].wall : 0));
 			net += direct * dy;
 			conducted += via * dy;
 			weighted += (direct * dy * (index + 0.5)) / m;
@@ -117,6 +166,7 @@ function validate(p, env, m = 32, n = 48) {
 				error,
 				abs(y.q - direct),
 				abs(y.jt - old),
+				abs(y.jr - back),
 				abs(y.wall - wall),
 				abs(T + 2 * fin * y.wrap - wall),
 			);

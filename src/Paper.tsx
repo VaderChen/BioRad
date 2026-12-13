@@ -1,3 +1,4 @@
+import { Bifacial } from "./Bifacial";
 import { LoopStudy } from "./LoopStudy";
 import trellis from "../research/trellis.json";
 import zones from "../research/zones.json";
@@ -73,6 +74,10 @@ const refs = [
 	[
 		"C. D. Murray (1926). The physiological principle of minimum work applied to the angle of branching of arteries.",
 		"https://pdodds.w3.uvm.edu/files/papers/others/1926/murray1926b.pdf",
+	],
+	[
+		"K. Mizuno et al. (2009). A black body absorber from vertically aligned single-walled carbon nanotubes. PNAS 106, 6044–6047.",
+		"https://doi.org/10.1073/pnas.0900155106",
 	],
 ];
 function Eq({ n, children }: { n: number; children: string }) {
@@ -927,6 +932,7 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 					</a>
 				</p>
 				<LoopStudy lang={lang} />
+				<Bifacial lang={lang} />
 				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
 				<Eq n={19}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
 				<p>
