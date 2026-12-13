@@ -36,16 +36,32 @@ try {
 	for (const lang of ["ja", "ko", "zh-Hant", "en", "auto"]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("#geometry").count(), 1);
-		const control = page.locator("#foil select");
+		const control = page.locator("#foil-gauge");
 		assert.equal(await control.inputValue(), "100");
-		assert.equal(await page.locator("#foil output").innerText(), "4.65×");
+		assert.equal(await page.locator("#foil output").innerText(), "5.21×");
 		const areaToggle = page.locator('#foil input[type="checkbox"]');
 		await areaToggle.check();
-		assert.equal(await page.locator("#foil output").innerText(), "0.83×");
+		assert.equal(await page.locator("#foil output").innerText(), "0.87×");
 		await areaToggle.uncheck();
 		await control.selectOption("5");
-		assert.equal(await page.locator("#foil output").innerText(), "1.09×");
+		assert.equal(await page.locator("#foil output").innerText(), "1.22×");
+		await control.selectOption("2");
+		await areaToggle.check();
+		await page.locator("#foil [role=status]").waitFor();
+		await areaToggle.uncheck();
 		await control.selectOption("100");
+		const scheme = page.locator("#vein-design");
+		for (const [design, n] of [
+			["margin", 48],
+			["sameWick", 48],
+			["mass", 52],
+			["light", 44],
+			["murray", 52],
+			["power", 52],
+		]) {
+			await scheme.selectOption(design);
+			assert.equal(await page.locator(".vein-plan g").count(), n);
+		}
 		assert.equal(await page.locator("#geometry optgroup").count(), 4);
 		assert.equal(await page.locator("#geometry option").count(), 11);
 		assert.equal(
@@ -224,14 +240,18 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 7);
+		assert.equal(await page.locator(".paper table").count(), 8);
 		assert.match(
 			await page.locator(".paper table").nth(6).innerText(),
 			/4\.649×/,
 		);
-		assert.equal(await page.locator(".paper .equation").count(), 18);
+		assert.equal(await page.locator(".paper .equation").count(), 19);
 		assert.match(await page.locator(".paper table").nth(3).innerText(), /200×/);
-		assert.equal(await page.locator(".paper li a").count(), 14);
+		assert.equal(await page.locator(".paper li a").count(), 15);
+		assert.match(
+			await page.locator(".paper table").last().innerText(),
+			/5\.208×/,
+		);
 		assert.match(
 			await page.locator(".paper table").nth(5).innerText(),
 			/54\.39×/,

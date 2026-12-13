@@ -1,19 +1,103 @@
-import matched from "../research/matched.json";
+import study from "../research/leaf.json";
 import { useState } from "react";
-import arrays from "../research/array.json";
+
 import reference from "../research/foil.json";
-const full = arrays.searches[2].lightest;
+export const schemes = [
+	"power",
+	"margin",
+	"sameWick",
+	"mass",
+	"light",
+	"murray",
+] as const;
+type Scheme = (typeof schemes)[number];
+export const titles = [
+	[
+		"Peak power",
+		"Loss and mass margin",
+		"Original wick",
+		"Specific power",
+		"Lightweight",
+		"Cubic branching",
+	],
+	[
+		"最高總功率",
+		"壓損與質量裕量",
+		"原毛細芯",
+		"比功率",
+		"輕量化",
+		"三次方分枝",
+	],
+	["最大出力", "圧損と質量の余裕", "元の芯", "比出力", "軽量型", "三乗則"],
+	[
+		"최대 출력",
+		"압력 및 질량 여유",
+		"기존 심지",
+		"비출력",
+		"경량형",
+		"세제곱 분기",
+	],
+];
+function Plan({ widths, title }: { widths: number[]; title: string }) {
+	const dx = 42,
+		dy = 22,
+		h = widths.length * dy,
+		w = Math.max(...widths) * dx;
+	const tiles = widths.flatMap((n, i) =>
+		[-1, 1].flatMap((sign) =>
+			Array.from({ length: 2 * n }, (_, j) => ({
+				x: (j - n) * dx + 1,
+				y: sign * (h - i * dy - dy / 2) - 10,
+			})),
+		),
+	);
+	return (
+		<svg
+			className="vein-plan"
+			viewBox={[-w - 4, -h - 4, 2 * w + 8, 2 * h + 8].join(" ")}
+			role="img"
+		>
+			<title>{title}</title>
+			{tiles.map(({ x, y }) => (
+				<g key={`${x}_${y}`}>
+					<rect
+						x={x}
+						y={y}
+						width={40}
+						height={20}
+						rx={1.5}
+						fill="#143e42"
+						stroke="#42968b"
+					/>
+					<path d={`M${x - 1},${y + 10}h42`} stroke="#68d7c1" />
+				</g>
+			))}
+			<path d={`M0,${-h + 11}V${h - 11}`} stroke="#ffb667" strokeWidth={2} />
+			<rect x={-7} y={-3} width={14} height={6} fill="#ffb667" rx={1} />
+		</svg>
+	);
+}
 export const foilCases = reference.controls;
 export function Foil({ lang }: { lang: number }) {
 	const l = (en: string, zh: string, ja: string, ko: string) =>
 		[en, zh, ja, ko][lang];
 	const [thickness, set] = useState(100);
-	const fin = foilCases.find((f) => f.foil === thickness) ?? foilCases[0];
+	const [scheme, choose] = useState<Scheme>("power");
+	const full = study.designs[scheme];
 	const [equal, toggle] = useState(false);
-	const same = matched.find((x) => x.foil === fin.foil) ?? matched[0];
-	const bio = equal ? same : full;
-	const ratios = fin.results.map((x, j) => bio.results[j].watts / x.watts);
+	const idx = study.refs.findIndex((f) => f.foil === thickness);
+	const ref = study.refs[idx];
+	const fin = {
+		...ref,
+		results: ref.watts.map((watts, i) => ({ id: full.results[i].id, watts })),
+	};
+	const bio = equal ? full.against[idx].same : full;
+	const ratios = fin.results.map((x, j) =>
+		bio ? bio.results[j].watts / x.watts : 0,
+	);
 	const minimum = Math.min(...ratios);
+	const widths = equal ? ref.t.widths : full.t.widths;
+	const label = l("Panel layout", "散熱片排列", "パネル配置", "패널 배치");
 	const names = [
 		l("Deep space", "深空", "深宇宙", "심우주"),
 		l("Eclipse", "地影", "地球の影", "지구 그림자"),
@@ -40,6 +124,20 @@ export function Foil({ lang }: { lang: number }) {
 			</p>
 			<div className="flow-controls">
 				<label>
+					{l("Array", "陣列", "配列", "배열")}{" "}
+					<select
+						id="vein-design"
+						value={scheme}
+						onChange={(e) => choose(e.target.value as Scheme)}
+					>
+						{schemes.map((key, i) => (
+							<option key={key} value={key}>
+								{titles[lang][i]}
+							</option>
+						))}
+					</select>
+				</label>
+				<label>
 					{l(
 						"Uniform foil",
 						"等厚鋁箔",
@@ -47,6 +145,7 @@ export function Foil({ lang }: { lang: number }) {
 						"균일 알루미늄 포일",
 					)}{" "}
 					<select
+						id="foil-gauge"
 						value={fin.foil}
 						onChange={(e) => set(Number(e.target.value))}
 					>
@@ -79,65 +178,121 @@ export function Foil({ lang }: { lang: number }) {
 						"最小出力比",
 						"최소 출력비",
 					)}{" "}
-					<output>{minimum.toFixed(2)}×</output> / 50×
+					<output>{bio ? `${minimum.toFixed(2)}×` : "—"}</output> / 50×
 				</strong>
 			</div>
-			<div className="scroll">
-				<table>
-					<thead>
-						<tr>
-							<th>{l("Design", "設計", "設計", "설계")}</th>
-							<th>kg</th>
-							<th>m²</th>
-							{names.map((name) => (
-								<th key={name}>{name} (kW)</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						{[fin, bio].map((x, i) => (
-							<tr key={i === 0 ? "foil" : "vein"}>
-								<th>
-									{i === 0
-										? l(
-												"Straight tubes",
-												"等壁直管",
-												"等厚直管",
-												"균일 두께 관",
-											)
-										: l(
-												"Tapered veins",
-												"漸薄葉脈",
-												"テーパー葉脈",
-												"테이퍼 잎맥",
-											)}
-								</th>
-								<td>{x.total.toFixed(4)}</td>
-								<td>{x.n * 0.5}</td>
-								{x.results.map((r) => (
-									<td key={r.id}>{(r.watts / 1000).toFixed(3)}</td>
+			{!bio ? (
+				<p role="status">
+					{l(
+						"This panel fails the checks with the control’s piping. No equal-area ratio is reported.",
+						"套用對照組管線後，這種葉片未通過檢核，無法列出等面積倍數。",
+						"基準配管では条件を満たさないため、同面積の倍率は表示しません。",
+						"기준 배관에서 검증을 통과하지 못해 동일 면적 배율을 표시하지 않습니다.",
+					)}
+				</p>
+			) : (
+				<>
+					<div className="vein-overview">
+						<Plan widths={widths} title={label} />
+						<div>
+							<strong>
+								{label} · {bio.n} × 0.5 m²
+							</strong>
+							<p>
+								{l("Mass remaining", "剩餘質量預算", "残り質量", "잔여 질량")}　
+								{((study.config.budget - bio.total) * 1000).toFixed(1)} g
+							</p>
+							<p>
+								{l(
+									"Peak capillary use",
+									"最高毛細壓頭使用率",
+									"最大毛細管圧使用率",
+									"최대 모세관압 사용률",
+								)}
+								　
+								{(100 * Math.max(...bio.results.map((x) => x.capUse))).toFixed(
+									2,
+								)}
+								% / 78%
+							</p>
+							<p>
+								{l("Wick pore radius", "毛細芯孔半徑", "細孔半径", "기공 반경")}
+								　{((equal ? ref.t : full.t).pore * 1e6).toFixed(2)} μm
+							</p>
+							{!equal && (
+								<small>
+									{l(
+										"Extra 50 g and doubled local loss coefficients",
+										"增加 50 g 並加倍局部壓損係數",
+										"50 g 追加・局部損失係数2倍",
+										"50 g 추가 및 국부 손실 계수 2배",
+									)}{" "}
+									·{" "}
+									{full.stressed
+										? l("Pass", "通過", "合格", "통과")
+										: l("Fail", "未通過", "不合格", "미통과")}
+								</small>
+							)}
+						</div>
+					</div>
+					<div className="scroll">
+						<table>
+							<thead>
+								<tr>
+									<th>{l("Design", "設計", "設計", "설계")}</th>
+									<th>kg</th>
+									<th>m²</th>
+									{names.map((name) => (
+										<th key={name}>{name} (kW)</th>
+									))}
+								</tr>
+							</thead>
+							<tbody>
+								{[fin, bio].map((x, i) => (
+									<tr key={i === 0 ? "foil" : "vein"}>
+										<th>
+											{i === 0
+												? l(
+														"Straight tubes",
+														"等壁直管",
+														"等厚直管",
+														"균일 두께 관",
+													)
+												: l(
+														"Tapered veins",
+														"漸薄葉脈",
+														"テーパー葉脈",
+														"테이퍼 잎맥",
+													)}
+										</th>
+										<td>{x.total.toFixed(4)}</td>
+										<td>{x.n * 0.5}</td>
+										{x.results.map((r) => (
+											<td key={r.id}>{(r.watts / 1000).toFixed(3)}</td>
+										))}
+									</tr>
 								))}
-							</tr>
-						))}
-						{["W", "W/kg"].map((name, i) => (
-							<tr key={name}>
-								<th colSpan={3}>
-									{name} / {name}₀
-								</th>
-								{fin.results.map((r, j) => (
-									<td key={r.id}>
-										{(i
-											? (ratios[j] * fin.total) / bio.total
-											: ratios[j]
-										).toFixed(2)}
-										×
-									</td>
+								{["W", "W/kg"].map((name, i) => (
+									<tr key={name}>
+										<th colSpan={3}>
+											{name} / {name}₀
+										</th>
+										{fin.results.map((r, j) => (
+											<td key={r.id}>
+												{(i
+													? (ratios[j] * fin.total) / bio.total
+													: ratios[j]
+												).toFixed(2)}
+												×
+											</td>
+										))}
+									</tr>
 								))}
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+							</tbody>
+						</table>
+					</div>
+				</>
+			)}
 			<p>
 				{l(
 					"Model estimates. The 50× threshold applies to total power in every environment.",
@@ -145,7 +300,7 @@ export function Foil({ lang }: { lang: number }) {
 					"全環境で総出力比 50 倍を目標とする。",
 					"모든 환경에서 총출력비 50배가 목표다.",
 				)}{" "}
-				<a href="#paper">{l("Paper", "論述", "論文", "논문")} §4.4 ↗</a>
+				<a href="#paper">{l("Paper", "論述", "論文", "논문")} §4.5 ↗</a>
 			</p>
 		</section>
 	);

@@ -94,7 +94,11 @@ function radiator(index, mesh = 32, design = designs[index].design) {
 // 依設計質量流量分級選徑。每段以入口全流量求壓降，末段也不折半。
 function line(n, length, vapor, velocity, cfg) {
 	const rho = vapor ? 2.55 : 730;
-	const r = Math.ceil(sqrt((n * 0.0012) / (pi * rho * velocity)) * 1e4) / 1e4;
+	// r ∝ n^(1/p)，p=2 保持設計流速，p=3 為 Murray 型分枝。
+	const exponent = (vapor ? cfg.vaporExponent : cfg.liquidExponent) ?? 2;
+	const scale = n ** (1 / exponent - 0.5);
+	const r =
+		Math.ceil(sqrt((n * 0.0012) / (pi * rho * velocity)) * scale * 1e4) / 1e4;
 	const t = max(
 		vapor ? (cfg.minVaporWall ?? 8e-6) : 8e-6,
 		Math.ceil((1e6 * cfg.pressure * r) / ((0.7 * s.yieldStress) / s.safety)) /
@@ -136,7 +140,14 @@ function pipeDrop(pipe, rate, prop, cfg) {
 	return { v, dp: (((f * length) / (2 * r) + cfg.minor) * rho * v * v) / 2 };
 }
 function layout(rad, rows, cols, v, l, cfg = settings) {
-	const n = 4 * rows * cols,
+	// 從梢端往根部排列。每個數代表該排單側的片數。
+	const widths = Array.isArray(cols) ? cols : Array(rows).fill(cols);
+	if (
+		widths.length !== rows ||
+		!widths.every((x) => Number.isInteger(x) && x > 0)
+	)
+		throw RangeError("排數或片數無效");
+	const n = 4 * widths.reduce((a, b) => a + b, 0),
 		per = rad.part.mass + cfg.deployment + cfg.joint + cfg.harness;
 	const mass = {
 		panels: n * rad.part.mass,
@@ -159,15 +170,25 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 	const coverStress =
 		0.75 * cfg.pressure * (0.002 / min(cfg.plate, cfg.cover)) ** 2;
 	let usage = max(rad.part.usage, (coverStress * s.safety) / s.yieldStress);
-	function branch(count, factor, mult, span, tips, load, half) {
+	function branch(units, mult, span, half) {
+		const count = units.length;
+		let downstream = 0;
 		let carried = 0,
 			moment = 0,
 			deflection = 0;
 		const pipes = [];
 		for (let j = 1; j <= count; j++) {
 			const length = half && j === count ? span / 2 : span;
-			const a = line(j * factor, length, true, v, cfg),
-				b = line(j * factor, length, false, l, cfg);
+			const { load, number } = units[j - 1];
+			downstream += number;
+			const a = line(
+					downstream,
+					length,
+					true,
+					half ? (cfg.trunkV ?? v) : v,
+					cfg,
+				),
+				b = line(downstream, length, false, half ? (cfg.trunkL ?? l) : l, cfg);
 			pipes.push([a, b]);
 			for (const pipe of [a, b]) {
 				const key = pipe.vapor ? "vapor" : "liquid";
@@ -180,7 +201,7 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 				moment + cfg.acceleration * length * (carried + load + self / 2);
 			// 收納時假設離散托架。展開後以蒸氣管承受兩條管與下游質量。
 			const stow =
-				(s.acceleration * ((self + tips) / length) * cfg.stowSpan ** 2) / 8;
+				(s.acceleration * ((self + load) / length) * cfg.stowSpan ** 2) / 8;
 			const stress = (max(stow, bending) * a.outer) / a.inertia;
 			const buckling =
 				(0.2 * s.E * a.t) / (a.outer * sqrt(3 * (1 - 0.33 ** 2)));
@@ -196,25 +217,32 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 		}
 		return { pipes, carried, deflection };
 	}
-	const leaf = branch(cols, 1, rows * 4, 1 + cfg.panelGap, per, per, false);
+	const leaves = widths.map((w) =>
+		branch(Array(w).fill({ load: per, number: 1 }), 4, 1 + cfg.panelGap, false),
+	);
 	const trunk = branch(
-		rows,
-		cols * 2,
+		leaves.map((leaf, j) => ({
+			load: 2 * leaf.carried,
+			number: 2 * widths[j],
+		})),
 		2,
 		0.5 + cfg.rowGap,
-		2 * leaf.carried,
-		2 * leaf.carried,
 		true,
 	);
-	const sag = trunk.deflection + leaf.deflection;
+	const sag = trunk.deflection + max(...leaves.map((leaf) => leaf.deflection));
 	usage = max(usage, sag / s.maxSag);
 	const total = Object.values(mass).reduce((a, b) => a + b, 0);
-	const path = [...trunk.pipes, ...leaf.pipes];
-	const width = 2 * cols * (1 + cfg.panelGap),
+	const paths = leaves.map((leaf, j) => [
+		...trunk.pipes.slice(j),
+		...leaf.pipes,
+	]);
+	const path = paths[0];
+	const width = 2 * max(...widths) * (1 + cfg.panelGap),
 		height = 2 * rows * (0.5 + cfg.rowGap);
-	const fit = path.every(
-		([a, b], i) => 2 * (a.outer + b.outer) < (i < rows ? cfg.panelGap : 0.02),
-	);
+	const fits = (pairs, space) =>
+		pairs.every(([a, b]) => 2 * (a.outer + b.outer) < space);
+	const fit =
+		fits(trunk.pipes, cfg.panelGap) && leaves.every((x) => fits(x.pipes, 0.02));
 	return {
 		n,
 		rows,
@@ -229,19 +257,21 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 		width,
 		height,
 		path,
+		paths: Array.isArray(cols) ? paths : [path],
 		rad,
 		cfg,
 	};
 }
 function solve(z, i) {
-	const { n, rad, path, cfg } = z;
+	const { n, rad, paths, cfg } = z;
 	const hot = sat(cfg.root);
+	const minK = cfg.minK ?? 327.15;
 	const resistance =
 		(1 / cfg.film + 1 / cfg.contact + cfg.plate / s.k) / cfg.area;
 	const cap = (2 * hot.tension * 0.85) / cfg.pore;
 	function state(w) {
 		const tev = cfg.root - n * w * resistance;
-		if (tev < 327.15) return;
+		if (tev < minK) return;
 		const evap = sat(tev);
 		// 以根部潛熱估算流量上界，再檢驗實際焓差。
 		const rate = w / hot.latent;
@@ -260,19 +290,26 @@ function solve(z, i) {
 		let vapor = collector,
 			liquid = 0,
 			speed = u;
-		for (const [a, b] of path) {
-			const va = pipeDrop(a, rate, sat(tev - 4), cfg),
-				lb = pipeDrop(b, rate, hot, cfg);
-			speed = max(speed, va.v);
-			vapor += va.dp;
-			liquid += lb.dp;
+		// 各自取兩相最差路徑，短路徑假設以節流平衡。
+		for (const path of paths) {
+			let pv = collector,
+				pl = 0;
+			for (const [a, b] of path) {
+				const va = pipeDrop(a, rate, gas, cfg),
+					lb = pipeDrop(b, rate, hot, cfg);
+				speed = max(speed, va.v);
+				pv += va.dp;
+				pl += lb.dp;
+			}
+			vapor = max(vapor, pv);
+			liquid = max(liquid, pl);
 		}
 		if (speed > 35 || vapor > evap.pressure - sat(tev - 4).pressure) return;
 		const tin = lookup("pressure", evap.pressure - vapor).T;
-		if (tin < 327.15 + cfg.subcool) return;
+		if (tin < minK + cfg.subcool) return;
 		const x = rad.sample(tin, i);
 		const tc = lookup("pressure", evap.pressure - vapor - x.gasDrop).T;
-		if (tc - cfg.subcool < 327.15) return;
+		if (tc - cfg.subcool < minK) return;
 		const cool = sat(tc - cfg.subcool),
 			cond = sat(tc);
 		const y = rad.sample(cool.T, i);
@@ -355,7 +392,7 @@ function evaluate(z) {
 		if (!x) return;
 		results.push(x);
 	}
-	const { rad, path, cfg, ...shape } = z;
+	const { rad, path, paths, cfg, ...shape } = z;
 	return {
 		...shape,
 		index: rad.index,

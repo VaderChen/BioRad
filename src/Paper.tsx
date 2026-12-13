@@ -1,4 +1,5 @@
-import { foilCases } from "./Foil";
+import leaf from "../research/leaf.json";
+import { foilCases, schemes, titles } from "./Foil";
 import arrays from "../research/array.json";
 import { moduleAt } from "./returnPower";
 import gpu from "../research/gpu.json";
@@ -66,6 +67,10 @@ const refs = [
 		"Matra Marconi Space. Deployable radiators for spacecraft. EP0822139A1 (1998), Figs. 2–3.",
 		"https://patents.google.com/patent/EP0822139A1/en",
 	],
+	[
+		"C. D. Murray (1926). The physiological principle of minimum work applied to the angle of branching of arteries.",
+		"https://pdodds.w3.uvm.edu/files/papers/others/1926/murray1926b.pdf",
+	],
 ];
 function Eq({ n, children }: { n: number; children: string }) {
 	return (
@@ -95,7 +100,7 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 		<main className="paper">
 			<article>
 				<div className="imprint">
-					<span>BIORAD　/　BR–03　·　2026-12-14</span>
+					<span>BIORAD　/　BR–04　·　2026-12-14</span>
 					<button type="button" onClick={() => window.print()}>
 						<Printer />
 						{print}
@@ -666,14 +671,76 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 						"100 μm 기준과 동일한 4 m²에서 테이퍼형은 0.524 kg이고 출력은 기준의 82.9–83.9%이다. 전개 면적을 늘려 총출력이 증가했다.",
 					)}
 				</p>
-				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
-				<Eq n={18}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
+				<h3>
+					4.5　
+					{l(
+						"Branching arrays at 70 °C",
+						"70°C 分枝陣列",
+						"70 °C の分岐配列",
+						"70 °C 분기 배열",
+					)}
+				</h3>
 				<p>
 					{l(
-						"A warmer root increases modeled rejection across all four cases. Equilibrium requires matching the load in Eq. 18. Specific gain alone cannot establish equal-mass system performance.",
-						"四種環境的模型均顯示提高根溫可增加散熱量。平衡仍須滿足式（18）的熱負載條件。比功率增益無法單獨證明等總質量系統的效能。",
-						"全条件で根元温度とともに放熱量が増加した。平衡には式（18）が必要で、比出力だけでは同質量システムの性能は示せない。",
-						"모든 조건에서 기저 온도가 높아지면 방열량이 증가했다. 평형은 식 (18)을 만족해야 하며 비출력만으로 동일 질량 시스템의 성능을 입증할 수 없다.",
+						"We varied the number of panels per row and sized each supply and return segment for its downstream panel count n. The exponent p ranges from 2 for constant design speed to 3 for Murray-type scaling [15]. We tested 480,000 combinations and rescreened the headers of each straight-tube control.",
+						"依各排片數及每段下游片數 n 決定供汽與回液管徑。指數 p 從等設計速度的 2 到 Murray 型的 3 [15]。本輪計算 480,000 組配置，也重新搜尋各等壁直管對照的集管排列。",
+						"各列の枚数と下流枚数 n に応じて往復配管を決めた。指数 p は流速一定の 2 から Murray 型の 3 までとした [15]。480,000 条件を調べ、等厚管の各基準でも配管を再探索した。",
+						"각 열의 패널 수와 하류 패널 수 n으로 공급 및 회수 배관을 정했다. 지수 p는 정속 설계의 2부터 Murray 형의 3까지 적용했다 [15]. 480,000개 조건을 계산하고 각 균일 직관 배관도 다시 탐색했다.",
+					)}
+				</p>
+				<Eq n={18}>r(n) = r₁ n^(1/p)　　p = 2, 2.5, 3</Eq>
+				<table>
+					<caption>
+						{l(
+							"Table 8. Minimum total power ratios against uniform foils",
+							"表八　對等厚鋁箔的最低總功率比",
+							"表8　均一厚箔に対する総出力の最小比",
+							"표 8　균일 포일 대비 최소 총출력비",
+						)}
+					</caption>
+					<thead>
+						<tr>
+							<th>{l("Selection", "選擇條件", "条件", "조건")}</th>
+							<th>kg</th>
+							<th>m²</th>
+							<th>100 μm</th>
+							<th>2 μm</th>
+						</tr>
+					</thead>
+					<tbody>
+						{schemes.map((key, i) => {
+							const x = leaf.designs[key];
+							return (
+								<tr key={key}>
+									<th>{titles[lang][i]}</th>
+									<td>{x.total.toFixed(4)}</td>
+									<td>{x.n * 0.5}</td>
+									{[100, 2].map((h) => (
+										<td key={h}>
+											{x.against.find((y) => y.foil === h)?.gain.toFixed(3)}×
+										</td>
+									))}
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+				<p>
+					{l(
+						"The 52-panel peak-power candidate uses 77.92% of the available capillary head against a 78% cutoff. Only the margin candidate passes both 50 g extra hardware and doubled local loss coefficients together. At the same 4 m² as the 100 μm control, the peak candidate’s panel design yields a minimum ratio of 0.869. The assumed 0.85 μm wick pore radius requires testing.",
+						"52 片最高功率候選用掉 77.92% 毛細壓頭，篩選上限為 78%。六案中僅裕量方案能同時承受額外 50 g 和兩倍局部損失係數。將最高功率案的葉片改接 100 μm 對照的 4 m² 配管，最低總功率比為 0.869。0.85 μm 芯孔半徑仍需實測。",
+						"最高出力の52枚案は毛細管圧の 77.92% を使い、上限 78% に近い。50 g 追加と局部損失係数2倍を同時に満たすのは余裕を持たせた案のみ。100 μm 基準の 4 m² 配管で最高出力案のパネルを使うと最小比は 0.869。細孔半径 0.85 μm は要検証。",
+						"최고 출력 52장 구성은 모세관압의 77.92%를 써서 상한 78%에 가깝다. 50 g 추가와 국부 손실 계수 2배를 동시에 통과한 것은 여유 설계뿐이다. 최고 출력 패널을 100 μm 기준의 4 m² 배관에 적용하면 최소 비율은 0.869이다. 기공 반경 0.85 μm는 검증이 필요하다.",
+					)}
+				</p>
+				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
+				<Eq n={19}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
+				<p>
+					{l(
+						"A warmer root increases modeled rejection across all four cases. Equilibrium requires matching the load in Eq. 19. Specific gain alone cannot establish equal-mass system performance.",
+						"四種環境的模型均顯示提高根溫可增加散熱量。平衡仍須滿足式（19）的熱負載條件。比功率增益無法單獨證明等總質量系統的效能。",
+						"全条件で根元温度とともに放熱量が増加した。平衡には式（19）が必要で、比出力だけでは同質量システムの性能は示せない。",
+						"모든 조건에서 기저 온도가 높아지면 방열량이 증가했다. 평형은 식 (19)을 만족해야 하며 비출력만으로 동일 질량 시스템의 성능을 입증할 수 없다.",
 					)}
 				</p>
 				<h2>
@@ -694,6 +761,10 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 				</p>
 				<div className="sources">
 					{[
+						"LEAF.md",
+						"leaf.json",
+						"leaf-array.cjs",
+						"leaf-report.cjs",
 						"FOIL.md",
 						"matched.json",
 						"foil.json",

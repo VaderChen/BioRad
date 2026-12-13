@@ -22,6 +22,7 @@ jobs:
       - run: node research/check-array.cjs
       - run: node research/foil.cjs --check
       - run: node research/matched.cjs --check
+      - run: node research/check-leaf.cjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke

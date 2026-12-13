@@ -10,7 +10,7 @@ Choose a tree or panel, select a metal and a surface finish, then run the model.
 
 ## Primary comparison at 70 °C
 
-The [ultra-thin fin study](research/FOIL.md) compares complete modeled arrays under a 1.668 kg budget. The default 100 μm conductive layer follows a [spacecraft radiator patent](https://patents.google.com/patent/EP0822139A1/en). The tapered array uses 24 m² against 4 m² and reaches 4.65× minimum total power. At equal area it delivers 82.9–83.9% of the control. None of the seven foil cases reaches 50×. The older 1 mm benchmark and module W/kg figures below are historical comparisons.
+The [branching array study](research/LEAF.md) compares modeled systems under a 1.668 kg budget at a 70 °C root. The 100 μm reference follows the conductive layer thickness in a [spacecraft radiator patent](https://patents.google.com/patent/EP0822139A1/en). Peak performance reaches a minimum 5.21× total power over four cases using 26 m² against 4 m². At equal area the same panels deliver 86.9–87.8% of the control. The 48-panel design with extra pressure and mass allowance reaches 4.96× and passes the combined stress test. No candidate reaches 50×. The [previous study](research/FOIL.md) and 1 mm comparisons remain available for reproduction.
 
 ## Nominal equilibrium
 

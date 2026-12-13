@@ -615,3 +615,36 @@ td svg {
 	width: 100%;
 	height: 48px;
 }
+.vein-overview {
+	display: grid;
+	grid-template-columns: 146px 1fr;
+	gap: 24px;
+	align-items: center;
+	padding: 16px;
+	margin-block: 16px;
+	background: #09151f;
+	border-radius: 10px;
+}
+.vein-plan {
+	width: 100%;
+	height: 154px;
+}
+#foil .vein-overview p {
+	margin: 7px 0;
+	font-variant-numeric: tabular-nums;
+}
+.vein-overview strong {
+	color: var(--mint);
+}
+#foil .flow-controls label {
+	flex-wrap: wrap;
+}
+#foil .flow-controls select {
+	max-width: 100%;
+}
+@media (max-width: 640px) {
+	.vein-overview {
+		grid-template-columns: 1fr;
+		gap: 12px;
+	}
+}
