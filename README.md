@@ -21,3 +21,7 @@ The 2,000× specific heat rejection target remains unmet. The independent 350 K 
 ## Development
 
 Use Node.js 24 and npm. Run `npm ci` and `npm run dev`. Before contributing run `npm run lint`, `npm test`, `npm run build`, `npx playwright install chromium` and `npm run smoke`. Include reproducible validation for physics changes. GitHub Actions deploys validated main builds to Pages. MIT license.
+
+## Morphologies and evidence
+
+Choose a spiral tree, rosette, fan, recursive fractal or the reference panel. Fractal depth and branch length ratio control a finite binary tree with alternating split planes and conserved junction cross section. [Research sources](REFERENCES.md) distinguish botanical inspiration from thermal evidence. [Reproduce the 21,714-case parameter study](research/README.md).

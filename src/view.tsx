@@ -35,14 +35,33 @@ function draw(
 		const r = 0.4 + random() * 1.25;
 		ctx.fillRect(random() * w, random() * h, r, r);
 	}
-	const scale =
-		zoom * Math.min(w / 3.3, h / (p.tree ? 1.5 + 0.357 * (p.levels - 1) : 2.7));
-	const rot = new Euler(pitch, yaw, 0, "XYZ");
+	const radial = p.tree && (p.form === 1 || p.form === 2);
+	const scale = radial
+		? (zoom * Math.min(w, h)) / 0.86
+		: p.tree && p.form === 3
+			? (zoom * Math.min(w, h)) / 1.85
+			: zoom *
+				Math.min(w / 3.3, h / (p.tree ? 1.5 + 0.357 * (p.levels - 1) : 2.7));
+	const rot = new Euler(
+		pitch + (radial ? 0.58 : 0),
+		yaw + (p.tree && p.form === 3 ? 0.69 : 0),
+		0,
+		"XYZ",
+	);
 	const vec = (v: V) => new Vector3(...v).applyEuler(rot).multiplyScalar(scale);
 	const point = (v: V) =>
-		vec([v[0], v[1] - (p.tree ? 0.54 + 0.1785 * (p.levels - 1) : 1), v[2]]).add(
-			new Vector3(w / 2, -h * 0.5, 0),
-		);
+		vec([
+			v[0],
+			v[1] -
+				(radial
+					? 0
+					: p.tree && p.form === 3
+						? 0.7
+						: p.tree
+							? 0.54 + 0.1785 * (p.levels - 1)
+							: 1),
+			v[2],
+		]).add(new Vector3(w / 2, -h * 0.5, 0));
 	const line = (a: Vector3, b: Vector3, color: string, width: number) => {
 		ctx.beginPath();
 		ctx.moveTo(a.x, -a.y);
@@ -52,7 +71,7 @@ function draw(
 		ctx.stroke();
 	};
 	const base = point([0, 0, 0]);
-	for (const radius of [0.25, 0.46, 0.69, 0.71]) {
+	for (const radius of p.tree && !p.form ? [0.25, 0.46, 0.69, 0.71] : []) {
 		ctx.beginPath();
 		ctx.ellipse(
 			base.x,

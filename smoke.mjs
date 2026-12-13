@@ -46,6 +46,21 @@ try {
 	assert.match(await page.locator(".proof").innerText(), /137.508/);
 	await page.screenshot({ path: "math-preview.png", fullPage: true });
 	await page.locator('a[href="#demo"]').click();
+	for (const name of ["Rosette", "Fan", "Fractal"]) {
+		await page.locator(".switch").getByText(name, { exact: true }).click();
+		await page.locator(".run").click();
+		await ready();
+		await page.locator('a[href="#math"]').click();
+		await page.waitForSelector(".proof output");
+		const proof = await page.locator(".proof").innerText();
+		assert(proof.includes(name === "Fractal" ? "λ =" : "Ω ="));
+		await page.waitForTimeout(200);
+		if (!process.env.CI)
+			await page
+				.locator(".view")
+				.screenshot({ path: "/tmp/biorad-" + name + ".png" });
+		await page.locator('a[href="#demo"]').click();
+	}
 	await page.getByText("Flat panel", { exact: true }).first().click();
 	await page.locator("#metal").selectOption("1");
 	await page.locator("aside select").last().selectOption("2");

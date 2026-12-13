@@ -2,6 +2,10 @@ import { metals } from "./materials";
 import { thermal, type Link } from "./thermal";
 export const defaults = {
 	tree: true,
+	form: 0,
+	depth: 4,
+	shrink: 67,
+	inclination: 15,
 	levels: 5,
 	size: 20,
 	angle: 55,
@@ -57,6 +61,37 @@ export function geometry(p: Config) {
 	}
 	const faces: Face[] = [],
 		stems: Stem[] = [];
+	function attach(
+		candidate: Face & { trace: NonNullable<Face["trace"]> },
+		branch: number,
+	) {
+		const {
+			a,
+			u,
+			trace: { joint },
+		} = candidate;
+		stems.push(
+			[joint, add(joint, u, 0.028), 0.0035],
+			[add(joint, u, 0.027), add(joint, u, 0.035), 0.0009],
+		);
+		const socket = connect(branch, 0.028, Math.PI * 0.0035 ** 2);
+		let parent = connect(socket, 0.004, Math.PI * 0.0009 ** 2);
+		const integral = (x: number) => x - x ** 3 / 3;
+		for (let k = 0; k < 16; k++) {
+			const x = -1 + k / 8;
+			const patch = 4 * a * candidate.b * (integral(x + 0.125) - integral(x));
+			const section =
+				2 * candidate.b * thickness * (1 - (k ? x : x + 0.0625) ** 2);
+			parent = connect(
+				parent,
+				k ? a / 8 : a / 16,
+				section,
+				patch,
+				faces.length,
+			);
+		}
+		faces.push(candidate);
+	}
 	if (!p.tree) {
 		// Heat enters along the panel centerline and travels in both directions.
 		const dx = p.width / 100 / 64;
@@ -80,6 +115,92 @@ export function geometry(p: Config) {
 			a: p.width / 200,
 			b: p.height / 200,
 		});
+	} else if (p.form === 3) {
+		stems.push([[0, -0.035, 0], [0, 0.035, 0], 0.11]);
+		const ratio = p.shrink / 100;
+		const theta = 0.58;
+		const root: V = [0, 0.5, 0];
+		stems.push([[0, 0, 0], root, 0.024]);
+		// Finite binary grammar. Alternating split planes keep the daughters in 3D.
+		function grow(origin: V, parent: number, depth: number, path: number) {
+			const r = 0.024 * 2 ** (-depth / 2);
+			const length = 0.5 * ratio ** depth;
+			for (const side of [-1, 1]) {
+				const i = 2 * path + (side > 0 ? 1 : 0);
+				const reach = side * Math.cos(theta);
+				const direction: V = [
+					depth % 2 ? reach : 0,
+					Math.sin(theta),
+					depth % 2 ? 0 : reach,
+				];
+				const joint = add(origin, direction, length);
+				stems.push([
+					add(origin, direction, -0.001),
+					add(joint, direction, 0.001),
+					r,
+				]);
+				const branch = connect(parent, length, Math.PI * r * r);
+				if (depth < p.depth) {
+					grow(joint, branch, depth + 1, i);
+					continue;
+				}
+				const phi = Math.atan2(joint[0], joint[1]);
+				const u: V = [Math.sin(phi), Math.cos(phi), 0];
+				const v: V = [0, 0, 1];
+				const a = p.size / 200;
+				attach(
+					{
+						trace: {
+							i,
+							j: depth,
+							side,
+							steps: p.depth,
+							phi,
+							slope: theta,
+							joint,
+						},
+						c: add(joint, u, a + 0.029),
+						u,
+						v,
+						n: cross(u, v),
+						a,
+						b: a * 0.39,
+					},
+					branch,
+				);
+			}
+		}
+		grow(root, connect(-1, 0.5, Math.PI * 0.024 ** 2), 1, 0);
+	} else if (p.form !== 0) {
+		// A common fixed-temperature hub feeds all blades in parallel.
+		stems.push([[0, -0.035, 0], [0, 0.035, 0], 0.11]);
+		const nodes = p.form === 1 ? p.levels * 2 : p.levels;
+		const arc = p.form === 1 ? 2 * Math.PI : Math.PI;
+		const slope = (p.inclination * Math.PI) / 180;
+		for (let i = 0; i < nodes; i++) {
+			const phi = ((i + 0.5) * arc) / nodes - (p.form === 1 ? 0 : Math.PI);
+			const radial: V = [Math.cos(phi), 0, Math.sin(phi)];
+			const u: V = [
+				radial[0] * Math.cos(slope),
+				Math.sin(slope),
+				radial[2] * Math.cos(slope),
+			];
+			const v: V = [-Math.sin(phi), 0, Math.cos(phi)];
+			const joint = add([0, 0, 0], radial, 0.108);
+			const a = p.size / 200;
+			attach(
+				{
+					trace: { i, j: 0, side: 0, steps: 0, phi, slope, joint },
+					c: add(joint, u, a + 0.029),
+					u,
+					v,
+					n: cross(u, v),
+					a,
+					b: a * 0.39,
+				},
+				-1,
+			);
+		}
 	} else {
 		const scale = (v: V, s: number): V => [v[0] * s, v[1] * s, v[2] * s];
 		const mix = (a: V, b: V, t: number) =>
@@ -147,28 +268,7 @@ export function geometry(p: Config) {
 						a,
 						b: a * 0.39,
 					};
-					stems.push(
-						[joint, add(joint, u, 0.028), 0.0035],
-						[add(joint, u, 0.027), add(joint, u, 0.035), 0.0009],
-					);
-					const socket = connect(branch, 0.028, Math.PI * 0.0035 ** 2);
-					let parent = connect(socket, 0.004, Math.PI * 0.0009 ** 2);
-					const integral = (x: number) => x - x ** 3 / 3;
-					for (let k = 0; k < 16; k++) {
-						const x = -1 + k / 8;
-						const patch =
-							4 * a * candidate.b * (integral(x + 0.125) - integral(x));
-						const section =
-							2 * candidate.b * thickness * (1 - (k ? x : x + 0.0625) ** 2);
-						parent = connect(
-							parent,
-							k ? a / 8 : a / 16,
-							section,
-							patch,
-							faces.length,
-						);
-					}
-					faces.push(candidate);
+					attach(candidate, branch);
 				}
 			}
 		}
@@ -176,7 +276,7 @@ export function geometry(p: Config) {
 	return { faces, stems, links };
 }
 // Intersect the curved wall and both end caps of a finite support cylinder.
-function cylinder([base, end, r]: Stem) {
+export function cylinder([base, end, r]: Stem) {
 	const axis = add(end, base, -1),
 		length = Math.sqrt(dot(axis, axis));
 	const unit = axis.map((x) => x / length) as V;
@@ -241,10 +341,9 @@ export function hitsFin(o: V, d: V, f: Face) {
 	}
 	return true;
 }
-export function simulate(p: Config, samples = 256) {
+export function simulate(p: Config, samples = 256, seed = 42) {
 	const { faces, stems, links } = geometry(p);
 	const supports = stems.map(cylinder);
-	let seed = 42;
 	const rand = () => {
 		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 		return seed / 4294967296;

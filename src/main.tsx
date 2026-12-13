@@ -20,6 +20,9 @@ import {
 	Eye,
 	Leaf,
 	PanelsTopLeft,
+	Flower2,
+	Fan,
+	GitFork,
 	Info,
 	X,
 	Activity,
@@ -48,7 +51,7 @@ function App() {
 			l.startsWith(lang === "auto" ? navigator.language.slice(0, 2) : lang),
 		),
 	);
-	const t = words[i];
+	const t = [...words[i]];
 	const [p, set] = useState(defaults),
 		[results, save] = useState<Result[]>([]),
 		[busy, run] = useState(true),
@@ -61,6 +64,8 @@ function App() {
 	}, []);
 	const [future, store] = useState<Reserved>({});
 	const [fibers, setFibers] = useState(fiberDefaults);
+	const originalTree = t[4];
+	if (p.form) t[4] = t[p.form === 3 ? 47 : 40 + p.form];
 	const dialog = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		document.documentElement.lang = languages[i];
@@ -240,23 +245,51 @@ function App() {
 								</h2>
 								<div>{t[37]}</div>
 								<div className="switch">
-									{[Leaf, PanelsTopLeft].map((Icon, j) => (
-										<button
-											type="button"
-											key={t[j + 4]}
-											aria-pressed={p.tree === (j === 0)}
-											onClick={() => change({ tree: j === 0 })}
-										>
-											<Icon />
-											{t[j + 4]}
-										</button>
-									))}
+									{[Leaf, PanelsTopLeft, Flower2, Fan, GitFork].map(
+										(Icon, j) => (
+											<button
+												type="button"
+												key={
+													j === 0
+														? originalTree
+														: t[j === 1 ? 5 : j === 4 ? 47 : 39 + j]
+												}
+												aria-pressed={
+													j === 1
+														? !p.tree
+														: p.tree && p.form === (j === 0 ? 0 : j - 1)
+												}
+												onClick={() =>
+													change({
+														tree: j !== 1,
+														form: j === 1 ? p.form : Math.max(0, j - 1),
+													})
+												}
+											>
+												<Icon />
+												{j === 0
+													? originalTree
+													: t[j === 1 ? 5 : j === 4 ? 47 : 39 + j]}
+											</button>
+										),
+									)}
 								</div>
 								{p.tree ? (
 									<>
-										{slider("levels", 6, 3, 8)}
+										{p.form === 3
+											? slider("depth", 48, 2, 5)
+											: slider(
+													"levels",
+													p.form === 0 ? 6 : p.form === 1 ? 43 : 45,
+													3,
+													8,
+												)}
 										{slider("size", 7, 10, 20, "cm")}
-										{slider("angle", 8, 43, 73, "°")}
+										{p.form === 3
+											? slider("shrink", 49, 63, 72, "%")
+											: p.form
+												? slider("inclination", 44, 0, 35, "°")
+												: slider("angle", 8, 43, 73, "°")}
 									</>
 								) : (
 									<>

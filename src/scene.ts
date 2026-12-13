@@ -102,7 +102,7 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 		center = bounds.getCenter(new T.Vector3());
 	const size = bounds.getSize(new T.Vector3());
 	for (const child of group.children) child.position.sub(center);
-	if (p.tree) {
+	if (p.tree && !p.form) {
 		for (const r of [0.28, 0.5, 0.73, 0.745]) {
 			const ring = new T.Mesh(
 				new T.RingGeometry(r, r + 0.004, 128),
@@ -127,13 +127,20 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 			const w = canvas.clientWidth,
 				h = canvas.clientHeight;
 			renderer.setSize(w, h, false);
-			const span = Math.max(size.y + 0.5, ((size.x + 0.3) * h) / w, 1) / z;
+			const span =
+				(p.tree && p.form && p.form !== 3
+					? Math.max(0.86, (0.83 * h) / w)
+					: Math.max(size.y + 0.5, ((size.x + 0.3) * h) / w, 1)) / z;
 			camera.top = span / 2;
 			camera.bottom = -span / 2;
 			camera.right = (span * w) / h / 2;
 			camera.left = -camera.right;
 			camera.updateProjectionMatrix();
-			group.rotation.set(y, x, 0);
+			group.rotation.set(
+				y + (p.tree && p.form && p.form !== 3 ? 0.58 : 0),
+				x + (p.tree && p.form === 3 ? 0.69 : 0),
+				0,
+			);
 			renderer.render(world, camera);
 		},
 		dispose() {

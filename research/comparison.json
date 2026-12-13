@@ -1,0 +1,283 @@
+[
+  {
+    "x": {
+      "form": 0,
+      "levels": 3,
+      "angle": 56
+    },
+    "leaves": 87,
+    "watts": 74.56440581538044,
+    "mass": 23.80587545216752,
+    "specific": 3.1321849921125824,
+    "residual": 7.105427357601002e-14,
+    "visibility": 0.9255210487466099,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.5381779112794185
+      },
+      {
+        "degrees": 30,
+        "projection": 0.4522068350070276
+      },
+      {
+        "degrees": 60,
+        "projection": 0.2904107852992233
+      },
+      {
+        "degrees": 90,
+        "projection": 0.22475173019628655
+      }
+    ]
+  },
+  {
+    "x": {
+      "form": 1,
+      "levels": 8,
+      "inclination": 2
+    },
+    "leaves": 16,
+    "watts": 72.18200706071923,
+    "mass": 8.147138547679392,
+    "specific": 8.85979864443073,
+    "residual": 7.105427357601002e-14,
+    "visibility": 0.9850234985351561,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.16629863361597705
+      },
+      {
+        "degrees": 30,
+        "projection": 0.14401884132607728
+      },
+      {
+        "degrees": 60,
+        "projection": 0.08245918001797758
+      },
+      {
+        "degrees": 90,
+        "projection": 0.001990028605321999
+      }
+    ]
+  },
+  {
+    "x": {
+      "form": 2,
+      "levels": 8,
+      "inclination": 2
+    },
+    "leaves": 8,
+    "watts": 36.08861254603823,
+    "mass": 7.665823393586945,
+    "specific": 4.707728145189093,
+    "residual": 4.263256414560601e-14,
+    "visibility": 0.9848632812500001,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.08314931680798884
+      },
+      {
+        "degrees": 30,
+        "projection": 0.0720094206630387
+      },
+      {
+        "degrees": 60,
+        "projection": 0.041209651748990925
+      },
+      {
+        "degrees": 90,
+        "projection": 0.0011646861912548783
+      }
+    ]
+  },
+  {
+    "x": {
+      "form": 3,
+      "depth": 5,
+      "shrink": 63,
+      "size": 20,
+      "metal": 0
+    },
+    "leaves": 32,
+    "watts": 33.08343856016068,
+    "mass": 15.348258339577965,
+    "specific": 2.1555174423178483,
+    "residual": 2.842170943040401e-14,
+    "visibility": 0.7524909973144531,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.08988700323209946
+      },
+      {
+        "degrees": 30,
+        "projection": 0.11207980880564855
+      },
+      {
+        "degrees": 60,
+        "projection": 0.14916462373093672
+      },
+      {
+        "degrees": 90,
+        "projection": 0.0926527593084413
+      }
+    ]
+  },
+  {
+    "x": {
+      "form": 1,
+      "levels": 4,
+      "inclination": 2
+    },
+    "leaves": 8,
+    "watts": 36.08906916953757,
+    "mass": 7.665823393586945,
+    "specific": 4.707787711327771,
+    "residual": 3.552713678800501e-14,
+    "visibility": 0.9848937988281249,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.08314931680798884
+      },
+      {
+        "degrees": 30,
+        "projection": 0.07200942066303868
+      },
+      {
+        "degrees": 60,
+        "projection": 0.041238307193244984
+      },
+      {
+        "degrees": 90,
+        "projection": 0.001121441520513647
+      }
+    ]
+  },
+  {
+    "x": {
+      "form": 3,
+      "depth": 3,
+      "shrink": 63
+    },
+    "leaves": 8,
+    "watts": 19.902946537220245,
+    "mass": 13.257497621927754,
+    "specific": 1.5012596724362968,
+    "residual": 1.4210854715202004e-14,
+    "visibility": 0.9441223144531249,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.024177503709369844
+      },
+      {
+        "degrees": 30,
+        "projection": 0.02967058036489698
+      },
+      {
+        "degrees": 60,
+        "projection": 0.043957671638546233
+      },
+      {
+        "degrees": 90,
+        "projection": 0.035389240716427725
+      }
+    ]
+  },
+  {
+    "x": {
+      "form": 1,
+      "levels": 8,
+      "inclination": 0
+    },
+    "leaves": 16,
+    "watts": 72.17949451616892,
+    "mass": 8.147138547679392,
+    "specific": 8.859490248478506,
+    "residual": 8.526512829121202e-14,
+    "visibility": 0.9849395751953123,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.16639999999999963
+      },
+      {
+        "degrees": 30,
+        "projection": 0.14410662718973064
+      },
+      {
+        "degrees": 60,
+        "projection": 0.0823739583333332
+      },
+      {
+        "degrees": 90,
+        "projection": 3.6521582681759774e-18
+      }
+    ]
+  },
+  {
+    "x": {
+      "form": 1,
+      "levels": 8,
+      "inclination": 15
+    },
+    "leaves": 16,
+    "watts": 72.00555226363913,
+    "mass": 8.147138547679392,
+    "specific": 8.838140144817961,
+    "residual": 5.684341886080802e-14,
+    "visibility": 0.9791412353515626,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.1607300574945009
+      },
+      {
+        "degrees": 30,
+        "projection": 0.13919631294197127
+      },
+      {
+        "degrees": 60,
+        "projection": 0.08012905278030923
+      },
+      {
+        "degrees": 90,
+        "projection": 0.016004262956696762
+      }
+    ]
+  },
+  {
+    "x": {
+      "form": 1,
+      "levels": 8,
+      "inclination": 35
+    },
+    "leaves": 16,
+    "watts": 70.6706134666125,
+    "mass": 8.147138547679392,
+    "specific": 8.674286444624428,
+    "residual": 0,
+    "visibility": 0.9356689453125,
+    "projected": [
+      {
+        "degrees": 0,
+        "projection": 0.13630690016968872
+      },
+      {
+        "degrees": 30,
+        "projection": 0.11804523825805945
+      },
+      {
+        "degrees": 60,
+        "projection": 0.07164246833127001
+      },
+      {
+        "degrees": 90,
+        "projection": 0.03536327322099695
+      }
+    ]
+  }
+]

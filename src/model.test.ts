@@ -31,59 +31,79 @@ test("finite lenticular rim and face intersections", () => {
 test("fin separation and continuous root connections", {
 	timeout: 60000,
 }, () => {
-	for (let levels = 3; levels <= 8; levels++)
-		for (const angle of Array.from({ length: 31 }, (_, i) => i + 43))
-			for (let size = 10; size <= 20; size++) {
-				const { faces, stems } = geometry({ ...defaults, levels, angle, size });
-				for (const [i, f] of faces.entries()) {
-					const root = add(f.c, f.u, -f.a);
-					const pin = stems.find(
-						([a, b, r]) =>
-							r === 0.0009 &&
-							Math.hypot(...add(b, root, -1)) < 0.007 &&
-							Math.hypot(...add(a, root, -1)) < 0.003,
-					);
-					if (!pin) throw Error("Disconnected fin");
-					for (const [a, b, r] of stems) {
-						if (a === pin[0]) continue;
-						const da = add(a, f.c, -1),
-							db = add(b, f.c, -1);
-						if (Math.min(dot(da, da), dot(db, db)) > (f.a + r + 0.3) ** 2)
-							continue;
-						const axis = add(b, a, -1);
-						const radial = add(da, axis, -dot(da, axis) / dot(axis, axis));
-						if (
-							![f.u, f.v, f.n, radial, da, db].some((d) => {
-								const x = dot(da, d),
-									y = dot(db, d);
-								return (
-									x * y > 0 &&
-									Math.min(Math.abs(x), Math.abs(y)) >
-										radius(f, d) +
-											r *
-												Math.sqrt(
-													Math.max(
-														0,
-														dot(d, d) -
-															(x - y) ** 2 / dot(add(b, a, -1), add(b, a, -1)),
-													),
-												)
-								);
-							})
-						)
-							throw Error(JSON.stringify({ levels, angle, size, f, a, b, r }));
-					}
-					for (const g of faces.slice(0, i)) {
-						const delta = add(f.c, g.c, -1);
-						if (
-							![delta, f.u, f.v, f.n, g.u, g.v, g.n].some(
-								(d) => Math.abs(dot(delta, d)) > radius(f, d) + radius(g, d),
+	for (const form of [0, 1, 2, 3])
+		for (
+			let levels = form === 3 ? 2 : 3;
+			levels <= (form === 3 ? 5 : 8);
+			levels++
+		)
+			for (const angle of Array.from(
+				{ length: form === 3 ? 10 : form ? 36 : 31 },
+				(_, i) => (form ? i : i + 43),
+			))
+				for (let size = 10; size <= 20; size++) {
+					const { faces, stems } = geometry({
+						...defaults,
+						levels,
+						form,
+						depth: levels,
+						shrink: 63 + angle,
+						angle,
+						inclination: angle,
+						size,
+					});
+					for (const [i, f] of faces.entries()) {
+						const root = add(f.c, f.u, -f.a);
+						const pin = stems.find(
+							([a, b, r]) =>
+								r === 0.0009 &&
+								Math.hypot(...add(b, root, -1)) < 0.007 &&
+								Math.hypot(...add(a, root, -1)) < 0.003,
+						);
+						if (!pin) throw Error("Disconnected fin");
+						for (const [a, b, r] of stems) {
+							if (a === pin[0]) continue;
+							const da = add(a, f.c, -1),
+								db = add(b, f.c, -1);
+							if (Math.min(dot(da, da), dot(db, db)) > (f.a + r + 0.3) ** 2)
+								continue;
+							const axis = add(b, a, -1);
+							const radial = add(da, axis, -dot(da, axis) / dot(axis, axis));
+							if (
+								![f.u, f.v, f.n, radial, da, db].some((d) => {
+									const x = dot(da, d),
+										y = dot(db, d);
+									return (
+										x * y > 0 &&
+										Math.min(Math.abs(x), Math.abs(y)) >
+											radius(f, d) +
+												r *
+													Math.sqrt(
+														Math.max(
+															0,
+															dot(d, d) -
+																(x - y) ** 2 /
+																	dot(add(b, a, -1), add(b, a, -1)),
+														),
+													)
+									);
+								})
 							)
-						)
-							throw Error(JSON.stringify({ levels, angle, size, f, g }));
+								throw Error(
+									JSON.stringify({ levels, angle, size, f, a, b, r }),
+								);
+						}
+						for (const g of faces.slice(0, i)) {
+							const delta = add(f.c, g.c, -1);
+							if (
+								![delta, f.u, f.v, f.n, g.u, g.v, g.n].some(
+									(d) => Math.abs(dot(delta, d)) > radius(f, d) + radius(g, d),
+								)
+							)
+								throw Error(JSON.stringify({ levels, angle, size, f, g }));
+						}
 					}
 				}
-			}
 });
 test("reconstruct phyllotaxis independently from node index, tip angles and length", () => {
 	const p = defaults;
@@ -119,5 +139,27 @@ test("reconstruct phyllotaxis independently from node index, tip angles and leng
 		expect(dot(u, v)).toBeCloseTo(0, 12);
 		for (let k = 0; k < 3; k++)
 			expect(joint[k] + u[k] * (a + 0.029)).toBeCloseTo(c[k], 11);
+	}
+});
+test("finite fractal terminal coordinates and branch area conservation", () => {
+	for (let depth = 2; depth <= 5; depth++) {
+		const { faces, links } = geometry({ ...defaults, form: 3, depth });
+		expect(faces.length).toBe(2 ** depth);
+		for (const [i, f] of faces.entries()) {
+			const pos: V = [0, 0.5, 0];
+			for (let k = 1; k <= depth; k++) {
+				const side = (i >> (depth - k)) & 1 ? 1 : -1;
+				const L = 0.5 * 0.67 ** k;
+				pos[k % 2 ? 0 : 2] += side * L * Math.cos(0.58);
+				pos[1] += L * Math.sin(0.58);
+			}
+			for (let j = 0; j < 3; j++)
+				expect(f.trace?.joint[j]).toBeCloseTo(pos[j], 12);
+		}
+		for (const [i, l] of links.entries()) {
+			const children = links.filter((c) => c.parent === i);
+			if (children.length === 2)
+				expect(children[0].cross + children[1].cross).toBeCloseTo(l.cross, 12);
+		}
 	}
 });

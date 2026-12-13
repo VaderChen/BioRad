@@ -3,14 +3,15 @@ import { Mesh, Vector3 } from "three";
 import { bladeGeometry, placeBlade } from "./scene";
 import { geometry, defaults, thickness } from "./model";
 test("rendered blade vertices, area and orientation agree with the analytical surface", () => {
-	for (const tree of [true, false]) {
+	for (const form of [-1, 0, 1, 2, 3]) {
+		const tree = form !== -1;
 		const geo = bladeGeometry(tree),
 			mesh = new Mesh(geo),
 			position = geo.attributes.position;
 		let area = 0,
 			exact = 0,
 			maxError = 0;
-		for (const f of geometry({ ...defaults, tree }).faces) {
+		for (const f of geometry({ ...defaults, tree, form }).faces) {
 			placeBlade(mesh, f);
 			mesh.updateMatrix();
 			const points = [];

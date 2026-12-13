@@ -604,3 +604,10 @@ td svg {
 .future input:invalid {
 	border-color: orange;
 }
+.switch {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+.switch button:last-child {
+	grid-column: 1 / -1;
+}
