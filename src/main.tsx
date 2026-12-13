@@ -1,3 +1,4 @@
+import { forms, catalog, groups } from "./botany";
 import { Future, archive, type Reserved } from "./Future";
 import { Fibers } from "./Fibers";
 import { fiberDefaults, fiberEstimate } from "./model";
@@ -18,11 +19,6 @@ import {
 	Sun,
 	Scan,
 	Eye,
-	Leaf,
-	PanelsTopLeft,
-	Flower2,
-	Fan,
-	GitFork,
 	Info,
 	X,
 	Activity,
@@ -64,8 +60,10 @@ function App() {
 	}, []);
 	const [future, store] = useState<Reserved>({});
 	const [fibers, setFibers] = useState(fiberDefaults);
-	const originalTree = t[4];
-	if (p.form) t[4] = t[p.form === 3 ? 47 : 40 + p.form];
+	const active = catalog.find((item) => item.id === p.form);
+	if (active) t[4] = words[i][active.label];
+	const wing = p.tree && p.form === 8;
+	const needle = p.tree && p.form === 6;
 	const dialog = useRef<HTMLDialogElement>(null);
 	useEffect(() => {
 		document.documentElement.lang = languages[i];
@@ -104,7 +102,22 @@ function App() {
 			<label>
 				{t[label]}
 				<output>
-					{p[key]} {unit}
+					{p.tree && key === "levels"
+						? p.form === 9
+							? p.levels * 2
+							: p.form === 4
+								? p.levels * 6
+								: p.form === 5
+									? p.levels + 2
+									: p.form === 6
+										? p.levels * 12
+										: p.levels
+						: p.tree && key === "size" && p.form === 9
+							? p.size / 2
+							: p.tree && key === "size" && p.form === 5
+								? p.size / 5
+								: p[key]}{" "}
+					{unit}
 				</output>
 				<input
 					type="range"
@@ -131,11 +144,14 @@ function App() {
 					JSON.stringify(
 						{
 							baseMaterial: metals[p.metal],
-							version: 3,
+							version: 4,
 							research: archive(future),
-							fiberStudy: p.tree
-								? fiberEstimate(r.area, p.metal, fibers)
-								: undefined,
+							geometryName: p.tree ? forms[p.form] : "panel",
+							needleDiameterUnit: "mm",
+							fiberStudy:
+								p.tree && !needle && !wing
+									? fiberEstimate(r.area, p.metal, fibers)
+									: undefined,
 							geometrySI: { ...geometry(p), thickness },
 							model: "isothermal direct escape",
 							seed: 42,
@@ -243,53 +259,67 @@ function App() {
 										<RotateCcw />
 									</button>
 								</h2>
-								<div>{t[37]}</div>
-								<div className="switch">
-									{[Leaf, PanelsTopLeft, Flower2, Fan, GitFork].map(
-										(Icon, j) => (
-											<button
-												type="button"
-												key={
-													j === 0
-														? originalTree
-														: t[j === 1 ? 5 : j === 4 ? 47 : 39 + j]
-												}
-												aria-pressed={
-													j === 1
-														? !p.tree
-														: p.tree && p.form === (j === 0 ? 0 : j - 1)
-												}
-												onClick={() =>
-													change({
-														tree: j !== 1,
-														form: j === 1 ? p.form : Math.max(0, j - 1),
-													})
-												}
-											>
-												<Icon />
-												{j === 0
-													? originalTree
-													: t[j === 1 ? 5 : j === 4 ? 47 : 39 + j]}
-											</button>
-										),
-									)}
-								</div>
-								{p.tree ? (
+								<label>
+									{t[37]}
+									<select
+										id="geometry"
+										value={p.tree ? forms[p.form] : "panel"}
+										onChange={(e) => {
+											const index = forms.indexOf(e.target.value);
+											change({
+												tree: index >= 0,
+												form: index >= 0 ? index : p.form,
+											});
+										}}
+									>
+										{groups.map((group, g) => (
+											<optgroup key={group[0]} label={group[i]}>
+												{catalog
+													.filter((item) => item.group === g)
+													.map((item) => (
+														<option key={item.key} value={item.key}>
+															{words[i][item.label]}
+														</option>
+													))}
+											</optgroup>
+										))}
+									</select>
+								</label>
+								{wing ? (
 									<>
-										{p.form === 3
+										{slider("bays", 61, 40, 250)}
+										{slider("rib", 62, 10, 80, "μm")}
+										{slider("depthMM", 63, 2, 6, "mm")}
+										<small>{t[66]}</small>
+									</>
+								) : p.tree ? (
+									<>
+										{p.form === 3 || p.form === 7
 											? slider("depth", 48, 2, 5)
 											: slider(
 													"levels",
-													p.form === 0 ? 6 : p.form === 1 ? 43 : 45,
+													[6, 43, 45, 0, 56, 58, 57, 0, 0, 70][p.form],
 													3,
 													8,
 												)}
-										{slider("size", 7, 10, 20, "cm")}
-										{p.form === 3
-											? slider("shrink", 49, 63, 72, "%")
-											: p.form
-												? slider("inclination", 44, 0, 35, "°")
-												: slider("angle", 8, 43, 73, "°")}
+										{slider(
+											"size",
+											needle ? 55 : p.form === 9 ? 69 : 7,
+											10,
+											20,
+											"cm",
+										)}
+										{p.form === 9
+											? slider("tilt", 64, 16, 50, "°")
+											: p.form === 3
+												? slider("shrink", 49, 63, 72, "%")
+												: needle
+													? slider("needleDiameter", 54, 2, 6, "mm")
+													: p.form === 0
+														? slider("angle", 8, 43, 73, "°")
+														: p.form < 3
+															? slider("inclination", 44, 0, 35, "°")
+															: null}
 									</>
 								) : (
 									<>
@@ -368,6 +398,12 @@ function App() {
 									</div>
 								))}
 							</div>
+							{wing && r?.screen && (
+								<p>
+									{t[65]} · {r.screen.ok ? t[67] : t[68]} ·{" "}
+									{(r.screen.usage * 100).toFixed(1)}%
+								</p>
+							)}
 							{r && <MaterialResults lang={i} p={p} r={r} />}
 							{r && (
 								<details>
@@ -385,7 +421,7 @@ function App() {
 								</details>
 							)}
 						</section>
-						{p.tree && (
+						{p.tree && !wing && !needle && (
 							<Fibers
 								lang={i}
 								p={p}
@@ -412,7 +448,10 @@ function App() {
 				</h2>
 				<p>{t[25]}</p>
 				<code>Q = ε σ A F (T⁴ − 2.725⁴)</code>
-				<p>CPU · Monte Carlo ({t[4]}) · 2 mm</p>
+				<p>
+					{wing ? "CPU · 384" : "CPU · Monte Carlo"} ({t[4]}) ·{" "}
+					{wing ? p.depthMM : needle ? "Ø " + p.needleDiameter : 2} mm
+				</p>
 				<a href="https://github.com/VaderChen/BioRad#physics">{t[1]} ↗</a>
 			</dialog>
 		</>

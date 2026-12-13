@@ -1,3 +1,4 @@
+import { shellScene } from "./shellScene";
 import * as T from "three";
 import { geometry, thickness, type Config } from "./model";
 
@@ -15,7 +16,8 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 	world.add(group);
 	const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.01, 40);
 	camera.position.z = 10;
-	const { faces, stems } = geometry(p);
+	const { faces, stems, sandwich } = geometry(p);
+	if (sandwich) shellScene(group, sandwich);
 	const copper = new T.MeshStandardMaterial({
 		color: 0xdba66d,
 		metalness: 0.55,
@@ -41,7 +43,10 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 	tex.height = 160;
 	const ctx = tex.getContext("2d")!;
 	const g = ctx.createLinearGradient(0, 0, 0, 160);
-	["#67d9ac", "#169c8d", "#0b675e", "#43cea6", "#138578"].forEach((c, i) => {
+	(p.tree && p.form === 9
+		? ["#8b9cec", "#2482c9", "#072e67", "#50d4ec", "#3750bb"]
+		: ["#67d9ac", "#169c8d", "#0b675e", "#43cea6", "#138578"]
+	).forEach((c, i) => {
 		g.addColorStop([0, 0.45, 0.5, 0.54, 1][i], c);
 	});
 	ctx.fillStyle = g;
@@ -72,7 +77,10 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 		roughness: 0.5,
 		metalness: 0.12,
 	});
-	const geo = bladeGeometry(p.tree);
+	const geo =
+		p.tree && p.form === 6
+			? new T.CylinderGeometry(1, 1, 2, 32).rotateZ(-Math.PI / 2)
+			: bladeGeometry(p.tree);
 	const blades: T.Mesh[] = [];
 	const amber = new T.MeshBasicMaterial({
 		color: 0xffbf4a,
@@ -80,7 +88,7 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 		transparent: true,
 		opacity: 0.96,
 	});
-	for (const f of faces) {
+	for (const f of sandwich ? [] : faces) {
 		const mesh = new T.Mesh(geo, fin);
 		placeBlade(mesh, f);
 		blades.push(mesh);
@@ -128,17 +136,24 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 				h = canvas.clientHeight;
 			renderer.setSize(w, h, false);
 			const span =
-				(p.tree && p.form && p.form !== 3
-					? Math.max(0.86, (0.83 * h) / w)
-					: Math.max(size.y + 0.5, ((size.x + 0.3) * h) / w, 1)) / z;
+				(p.tree && p.form >= 4
+					? Math.max(size.y, size.z, size.x * 0.65, (size.x * h) / w) * 1.28
+					: p.tree && p.form && p.form !== 3
+						? Math.max(0.86, (0.83 * h) / w)
+						: Math.max(size.y + 0.5, ((size.x + 0.3) * h) / w, 1)) / z;
 			camera.top = span / 2;
 			camera.bottom = -span / 2;
 			camera.right = (span * w) / h / 2;
 			camera.left = -camera.right;
 			camera.updateProjectionMatrix();
 			group.rotation.set(
-				y + (p.tree && p.form && p.form !== 3 ? 0.58 : 0),
-				x + (p.tree && p.form === 3 ? 0.69 : 0),
+				y +
+					(p.tree && p.form >= 4
+						? [0.6, -0.3, -0.12, -0.35, -0.07, -0.23][p.form - 4]
+						: p.tree && p.form && p.form !== 3
+							? 0.58
+							: 0),
+				x + (p.tree && p.form === 3 ? 0.69 : p.tree && p.form === 8 ? 0.35 : 0),
 				0,
 			);
 			renderer.render(world, camera);
@@ -146,10 +161,13 @@ export function scene(canvas: HTMLCanvasElement, p: Config) {
 		dispose() {
 			group.traverse((o) => {
 				if (o instanceof T.Mesh) {
+					if (o instanceof T.InstancedMesh) o.dispose();
 					o.geometry.dispose();
 					o.material.dispose();
 				}
 			});
+			geo.dispose();
+			copper.dispose();
 			map.dispose();
 			amber.dispose();
 			fin.dispose();
@@ -183,7 +201,7 @@ export function bladeGeometry(tree: boolean) {
 	return geo;
 }
 export function placeBlade(mesh: T.Mesh, f: import("./model").Face) {
-	mesh.scale.set(f.a, f.b, thickness);
+	mesh.scale.set(f.a, f.b, f.needle ? f.b : thickness);
 	mesh.setRotationFromMatrix(
 		new T.Matrix4().makeBasis(
 			new T.Vector3(...f.u),

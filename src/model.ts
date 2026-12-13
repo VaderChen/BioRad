@@ -1,8 +1,16 @@
+import { spec, cases } from "./benchmark";
+import { evaluate } from "./elytron";
+import { botany } from "./botany";
 import { metals } from "./materials";
 import { thermal, type Link } from "./thermal";
 export const defaults = {
 	tree: true,
 	form: 0,
+	needleDiameter: 4,
+	tilt: 28,
+	bays: 250,
+	rib: 10,
+	depthMM: 2,
 	depth: 4,
 	shrink: 67,
 	inclination: 15,
@@ -30,6 +38,7 @@ const cross = (a: V, b: V): V => [
 	a[0] * b[1] - a[1] * b[0],
 ];
 export type Face = {
+	needle?: boolean;
 	trace?: {
 		i: number;
 		j: number;
@@ -48,6 +57,16 @@ export type Face = {
 };
 export const thickness = 0.002;
 export type Stem = [V, V, number];
+export function shell(p: Config) {
+	return {
+		root: 0.0004,
+		tip: 0.00001,
+		power: 4,
+		depth: p.depthMM * 0.001,
+		bays: p.bays,
+		web: p.rib * 1e-6,
+	};
+}
 export function geometry(p: Config) {
 	const links: Link[] = [];
 	function connect(
@@ -70,11 +89,13 @@ export function geometry(p: Config) {
 			u,
 			trace: { joint },
 		} = candidate;
+		const offset = p.form === 5 ? 0.006 : p.form >= 4 ? 0.009 : 0.029;
+		const sleeve = p.form === 5 ? 0.0015 : 0.0035;
 		stems.push(
-			[joint, add(joint, u, 0.028), 0.0035],
-			[add(joint, u, 0.027), add(joint, u, 0.035), 0.0009],
+			[joint, add(joint, u, offset - 0.001), sleeve],
+			[add(joint, u, offset - 0.002), add(joint, u, offset + 0.006), 0.0009],
 		);
-		const socket = connect(branch, 0.028, Math.PI * 0.0035 ** 2);
+		const socket = connect(branch, offset - 0.001, Math.PI * sleeve ** 2);
 		let parent = connect(socket, 0.004, Math.PI * 0.0009 ** 2);
 		const integral = (x: number) => x - x ** 3 / 3;
 		for (let k = 0; k < 16; k++) {
@@ -115,6 +136,18 @@ export function geometry(p: Config) {
 			a: p.width / 200,
 			b: p.height / 200,
 		});
+	} else if (p.form === 8) {
+		for (const s of [-1, 1])
+			faces.push({
+				c: [(s * (spec.span + spec.railWidth)) / 2, 0, 0],
+				u: [1, 0, 0],
+				v: [0, 1, 0],
+				n: [0, 0, 1],
+				a: spec.span / 2,
+				b: spec.width / 2,
+			});
+	} else if (p.form >= 4) {
+		botany(p, stems, faces, connect, attach);
 	} else if (p.form === 3) {
 		stems.push([[0, -0.035, 0], [0, 0.035, 0], 0.11]);
 		const ratio = p.shrink / 100;
@@ -273,7 +306,21 @@ export function geometry(p: Config) {
 			}
 		}
 	}
-	return { faces, stems, links };
+	return {
+		faces,
+		stems,
+		links,
+		sandwich:
+			p.tree && p.form === 8
+				? {
+						...shell(p),
+						span: spec.span,
+						width: spec.width,
+						railDepth: spec.railDepth,
+						railWidth: spec.railWidth,
+					}
+				: undefined,
+	};
 }
 // Intersect the curved wall and both end caps of a finite support cylinder.
 export function cylinder([base, end, r]: Stem) {
@@ -343,7 +390,44 @@ export function hitsFin(o: V, d: V, f: Face) {
 }
 export function simulate(p: Config, samples = 256, seed = 42) {
 	const { faces, stems, links } = geometry(p);
+	if (p.tree && p.form === 8) {
+		const material = metals[p.metal];
+		const screen = evaluate(shell(p), cases[0], 384, 0, {
+			...spec,
+			...material,
+			source: p.temp,
+			epsilon: coatings[p.material],
+		});
+		const area = 4 * spec.width * spec.span;
+		const power =
+			coatings[p.material] *
+			area *
+			spec.sigma *
+			(p.temp ** 4 - spec.space ** 4);
+		return {
+			screen,
+			area,
+			power,
+			effective: area,
+			visibility: 1,
+			gross: power,
+			intercepted: 0,
+			clearCounts: [] as number[],
+			rays: 0,
+			network: {
+				...screen,
+				input: screen.watts,
+				capacity: material.cp * (screen.mass - area * spec.coatKgM2),
+				minK: Math.min(...screen.temperatureK),
+				leafWatts: [screen.watts / 2, screen.watts / 2],
+			},
+		};
+	}
 	const supports = stems.map(cylinder);
+	const needles = faces.map((f) =>
+		f.needle ? cylinder([add(f.c, f.u, -f.a), add(f.c, f.u, f.a), f.b]) : null,
+	);
+	let volume = 0;
 	const rand = () => {
 		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 		return seed / 4294967296;
@@ -353,11 +437,39 @@ export function simulate(p: Config, samples = 256, seed = 42) {
 		effective = 0;
 	for (const face of faces) {
 		const { c, u, v, n, a, b } = face;
-		const surface = 2 * a * b * (p.tree ? 8 / 3 : 4);
+		const surface = face.needle
+			? Math.PI * b * (4 * a + b)
+			: 2 * a * b * (p.tree ? 8 / 3 : 4);
+		volume += face.needle ? 2 * a * Math.PI * b * b : (surface * thickness) / 2;
 		area += surface;
 		let clear = 0;
 		if (p.tree)
 			for (let i = 0; i < samples; i++) {
+				if (face.needle) {
+					const az = 2 * Math.PI * rand();
+					const radial = add(add([0, 0, 0], v, Math.cos(az)), n, Math.sin(az));
+					const cap = rand() < b / (4 * a + b);
+					const origin = cap
+						? add(add(c, u, a), radial, b * Math.sqrt(rand()))
+						: add(add(c, u, a * (2 * rand() - 1)), radial, b);
+					const s = Math.sqrt(rand()),
+						phi = 2 * Math.PI * rand();
+					const d = add(
+						add(
+							add([0, 0, 0], cap ? u : radial, Math.sqrt(1 - s * s)),
+							cap ? v : u,
+							s * Math.cos(phi),
+						),
+						cap ? n : cross(u, radial),
+						s * Math.sin(phi),
+					);
+					if (
+						!needles.some((hit, j) => faces[j] !== face && hit?.(origin, d)) &&
+						!supports.some((hit) => hit(origin, d))
+					)
+						clear++;
+					continue;
+				}
 				let x = 0,
 					y = 0;
 				do {
@@ -389,12 +501,13 @@ export function simulate(p: Config, samples = 256, seed = 42) {
 	const flux =
 		coatings[p.material] * 5.670374419e-8 * (p.temp ** 4 - 2.725 ** 4);
 	return {
+		screen: undefined,
 		network: thermal(
 			links,
 			p.temp,
 			p.metal,
 			coatings[p.material],
-			(area * thickness) / 2 +
+			volume +
 				stems.reduce(
 					(v, [a, b, r]) => v + Math.PI * r * r * Math.hypot(...add(a, b, -1)),
 					0,

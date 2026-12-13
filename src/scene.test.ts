@@ -3,7 +3,7 @@ import { Mesh, Vector3 } from "three";
 import { bladeGeometry, placeBlade } from "./scene";
 import { geometry, defaults, thickness } from "./model";
 test("rendered blade vertices, area and orientation agree with the analytical surface", () => {
-	for (const form of [-1, 0, 1, 2, 3]) {
+	for (const form of [-1, 0, 1, 2, 3, 4, 5, 7, 9]) {
 		const tree = form !== -1;
 		const geo = bladeGeometry(tree),
 			mesh = new Mesh(geo),

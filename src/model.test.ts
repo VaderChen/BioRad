@@ -29,16 +29,19 @@ test("finite lenticular rim and face intersections", () => {
 	expect(hitsFin(add(f.c, f.n, -1), f.n, f)).toBe(true);
 });
 test("fin separation and continuous root connections", {
-	timeout: 60000,
+	timeout: 180000,
 }, () => {
-	for (const form of [0, 1, 2, 3])
+	for (const form of [9, 4, 5, 7, 0, 1, 2, 3])
 		for (
-			let levels = form === 3 ? 2 : 3;
-			levels <= (form === 3 ? 5 : 8);
+			let levels = form === 3 || form === 7 ? 2 : 3;
+			levels <= (form === 3 || form === 7 ? 5 : 8);
 			levels++
 		)
 			for (const angle of Array.from(
-				{ length: form === 3 ? 10 : form ? 36 : 31 },
+				{
+					length:
+						form === 9 ? 35 : form >= 4 ? 1 : form === 3 ? 10 : form ? 36 : 31,
+				},
 				(_, i) => (form ? i : i + 43),
 			))
 				for (let size = 10; size <= 20; size++) {
@@ -48,6 +51,7 @@ test("fin separation and continuous root connections", {
 						form,
 						depth: levels,
 						shrink: 63 + angle,
+						tilt: 16 + angle,
 						angle,
 						inclination: angle,
 						size,
@@ -90,7 +94,7 @@ test("fin separation and continuous root connections", {
 								})
 							)
 								throw Error(
-									JSON.stringify({ levels, angle, size, f, a, b, r }),
+									JSON.stringify({ form, levels, angle, size, f, a, b, r }),
 								);
 						}
 						for (const g of faces.slice(0, i)) {
@@ -100,7 +104,9 @@ test("fin separation and continuous root connections", {
 									(d) => Math.abs(dot(delta, d)) > radius(f, d) + radius(g, d),
 								)
 							)
-								throw Error(JSON.stringify({ levels, angle, size, f, g }));
+								throw Error(
+									JSON.stringify({ form, levels, angle, size, f, g }),
+								);
 						}
 					}
 				}

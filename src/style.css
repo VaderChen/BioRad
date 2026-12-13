@@ -244,22 +244,6 @@ aside h2 {
 	padding-bottom: 17px;
 	border-bottom: 1px solid var(--line);
 }
-.switch {
-	display: flex;
-	gap: 8px;
-	margin-top: -10px;
-}
-.switch button {
-	flex: 1;
-	padding: 11px 2px;
-	border: 1px solid #334252;
-	border-radius: 8px;
-}
-[aria-pressed="true"] {
-	color: var(--mint);
-	background: #113633;
-	border-color: #42c7ae !important;
-}
 output {
 	float: right;
 	font-variant-numeric: tabular-nums;
@@ -604,10 +588,30 @@ td svg {
 .future input:invalid {
 	border-color: orange;
 }
-.switch {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
+#geometry {
+	color: var(--mint);
+	font-weight: 600;
+	border-color: #32695f;
+	background: #0d252a;
 }
-.switch button:last-child {
-	grid-column: 1 / -1;
+.cut {
+	position: absolute;
+	bottom: 40px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: grid;
+	justify-items: center;
+	gap: 5px;
+	width: min(92%, 300px);
+	padding: 9px;
+	border-radius: 8px;
+	background: #0b1721ea;
+	border: 1px solid #365263;
+	color: #bbd0df;
+	font-size: 12px;
+	pointer-events: none;
+}
+.cut svg {
+	width: 100%;
+	height: 48px;
 }

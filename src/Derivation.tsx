@@ -1,3 +1,4 @@
+import { FormMath } from "./FormMath";
 import { Fibers } from "./Fibers";
 import type { fiberDefaults } from "./model";
 import { Properties } from "./MaterialPanel";
@@ -37,13 +38,44 @@ export function Derivation({
 	const l = tabs[lang],
 		f = faces[leaf],
 		tr = f.trace;
+	const wing = p.tree && p.form === 8;
 	const eps = coatings[p.material];
 	return (
 		<div className="proof">
 			<div className="workspace">
-				<View p={p} t={t} highlight={p.tree ? leaf : -1} />
+				<View p={p} t={t} highlight={p.tree && !wing ? leaf : -1} />
 				<aside>
-					{tr ? (
+					{wing ? (
+						<>
+							<h2>{t[4]}</h2>
+							<p>{t[66]}</p>
+							<code>
+								B = 1 m　 L = 0.24 m　 A = 4BL = 0.96 m²
+								<br />h = {p.depthMM} mm　 N = {p.bays}　 w = {p.rib} μm
+								<br />
+								t(x) = 10 + 390(1 − x/L)⁴ μm
+								<br />
+								Aₓ = 2Bt + (N + 1)w(h − 2t)
+								<br />
+								Gₓ = k Aₓ / (2 Δx)
+								<br />
+								Gᵥ = k (N + 1)w Δx / (h − t)
+							</code>
+							{r?.screen && (
+								<>
+									<h2>{t[65]}</h2>
+									<output>
+										{r.screen.ok ? t[67] : t[68]} ·{" "}
+										{(100 * r.screen.usage).toFixed(2)}%
+									</output>
+									<code>
+										σ = {(r.screen.stress / 1e6).toFixed(3)} MPa
+										<br />δ = {(r.screen.sag * 1000).toFixed(3)} mm
+									</code>
+								</>
+							)}
+						</>
+					) : tr ? (
 						<>
 							<h2>
 								{l[3]} #{leaf}
@@ -91,7 +123,13 @@ export function Derivation({
 							</code>
 						</>
 					)}
-					<a href="https://github.com/VaderChen/BioRad/blob/main/src/model.ts">
+					<a
+						href={
+							"https://github.com/VaderChen/BioRad/blob/main/src/" +
+							(wing ? "elytron" : p.tree && p.form >= 4 ? "botany" : "model") +
+							".ts"
+						}
+					>
 						{l[12]} ↗
 					</a>
 					<a href="https://github.com/VaderChen/BioRad/blob/main/REFERENCES.md">
@@ -99,104 +137,108 @@ export function Derivation({
 					</a>
 				</aside>
 			</div>
-			{tr && (
-				<>
-					{p.form === 3 ? (
-						<>
-							<section>
-								<h2>01　{t[4]}</h2>
-								<code>
-									B → B₋ B₊　 D = {p.depth}　 N = 2ᴰ = {faces.length}
-									<br />λ = {p.shrink / 100}　 Lₖ = 0.5 λᵏ m　 rₖ = 0.024 ×
-									2^(−k/2) m<br />π rₖ² = 2π rₖ₊₁²　 θ = 0.58 rad
-									<br />i = {tr.i}　 b₁…bᴰ ={" "}
-									{tr.i.toString(2).padStart(p.depth, "0")}　 sₖ = 2bₖ − 1
-								</code>
-							</section>
-							<section>
-								<h2>02　{l[6]}</h2>
-								<code>
-									e₁ = x̂　 e₂ = ẑ　 eₖ₊₂ = eₖ
-									<br />
-									J₀ = (0,0.5,0) m　 Jₖ = Jₖ₋₁ + Lₖ (sₖ cos θ eₖ + sin θ ŷ)
-									<br />φ = atan2(Jₓ, Jᵧ) = {fmt(tr.phi)} rad　 u = (sin φ, cos
-									φ, 0)　 v = (0,0,1)　 n = u × v
-								</code>
-							</section>
-						</>
-					) : p.form ? (
-						<>
-							<section>
-								<h2>01　{t[4]}</h2>
-								<code>
-									N = {faces.length}　 Ω = {p.form === 1 ? "2π" : "π"}
-									<br />
-									φᵢ = (i + 0.5) Ω/N {p.form === 2 ? "− π" : ""} = {fmt(tr.phi)}{" "}
-									rad
-									<br />
-									Jᵢ = 0.108 (cos φᵢ, 0, sin φᵢ) m
-								</code>
-							</section>
-							<section>
-								<h2>02　{l[6]}</h2>
-								<code>
-									θ = {p.inclination}° = {fmt(tr.slope)} rad
-									<br />u = (cos θ cos φᵢ, sin θ, cos θ sin φᵢ)
-									<br />v = (−sin φᵢ, 0, cos φᵢ)　 n = u × v
-								</code>
-							</section>
-						</>
-					) : (
-						<>
-							<section>
-								<h2>01　{l[5]}</h2>
-								<code>
-									N = 3 × {p.levels} = {3 * p.levels}　 f = i / (N − 1) ={" "}
-									{fmt(tr.i / (p.levels * 3 - 1))}
-									<br />
-									φᵢ = 0.12 + i π(3 − √5) = {fmt(tr.phi)} rad　 Δφ ≈ 137.508°
-									<br />
-									Pᵢ = (0.026 sin(0.61i), 0.28 + 0.119i, 0.023 sin(0.86i)) m
-								</code>
-							</section>
-							<section>
-								<h2>02　{l[6]}</h2>
-								<code>
-									M = round(8 − 5 f¹·⁷) = {tr.steps}　 q = j / M ={" "}
-									{fmt(tr.j / tr.steps)}
-									<br />
-									θⱼ = 0.08 + 0.55 f² + 0.69 q² = {fmt(tr.slope)} rad
-									<br />
-									dⱼ = (cos θⱼ cos φᵢ, sin θⱼ, cos θⱼ sin φᵢ)
-									<br />
-									J₀ = Pᵢ　 Jⱼ = Jⱼ₋₁ + 0.157 dⱼ = {vec(tr.joint)} m
-								</code>
-							</section>
-						</>
-					)}
-					<section>
-						<h2>03　{l[7]}</h2>
-						<code>
-							{p.form ? (
-								<>a = {fmt(f.a)} m　 b = 0.39a</>
-							) : (
-								<>
-									β = {tr.side ? p.angle : 0}°　 τ = 0.24 + 0.16 sin(i + 0.8j)
-									<br />e = (−sin φᵢ, 0, cos φᵢ)　 k = s ≠ 0 ? s : 1<br />w = k
-									e cos τ − (dⱼ × e) sin τ　 u = dⱼ cos β + w sin β<br />h = dⱼ
-									× w　 γ = 0.35 sin(3i + j + s) + 0.22
-									<br />v = (h × u) cos γ + h sin γ　 n = u × v<br />a ={" "}
-									{p.size / 200} (0.77 + 0.23 sin πq)(1 − 0.16f) m　 b = 0.39a
-								</>
-							)}
-							<br />C = {p.form === 3 ? "Jᴰ" : p.form ? "Jᵢ" : "Jⱼ"} + (a +
-							0.029) u = {vec(f.c)} m<br />X = C + ax u + by v ± 0.001 n　 x² +
-							|y| ≤ 1<br />
-							Aₗ = 2ab ∫₋₁¹ 2(1 − x²) dx = 16ab / 3 ={" "}
-							{fmt((16 * f.a * f.b) / 3)} m²
-						</code>
-					</section>
-				</>
+			{p.tree && p.form >= 4 ? (
+				<FormMath p={p} f={f} t={t} count={faces.length} />
+			) : (
+				tr && (
+					<>
+						{p.form === 3 ? (
+							<>
+								<section>
+									<h2>01　{t[4]}</h2>
+									<code>
+										B → B₋ B₊　 D = {p.depth}　 N = 2ᴰ = {faces.length}
+										<br />λ = {p.shrink / 100}　 Lₖ = 0.5 λᵏ m　 rₖ = 0.024 ×
+										2^(−k/2) m<br />π rₖ² = 2π rₖ₊₁²　 θ = 0.58 rad
+										<br />i = {tr.i}　 b₁…bᴰ ={" "}
+										{tr.i.toString(2).padStart(p.depth, "0")}　 sₖ = 2bₖ − 1
+									</code>
+								</section>
+								<section>
+									<h2>02　{l[6]}</h2>
+									<code>
+										e₁ = x̂　 e₂ = ẑ　 eₖ₊₂ = eₖ
+										<br />
+										J₀ = (0,0.5,0) m　 Jₖ = Jₖ₋₁ + Lₖ (sₖ cos θ eₖ + sin θ ŷ)
+										<br />φ = atan2(Jₓ, Jᵧ) = {fmt(tr.phi)} rad　 u = (sin φ,
+										cos φ, 0)　 v = (0,0,1)　 n = u × v
+									</code>
+								</section>
+							</>
+						) : p.form ? (
+							<>
+								<section>
+									<h2>01　{t[4]}</h2>
+									<code>
+										N = {faces.length}　 Ω = {p.form === 1 ? "2π" : "π"}
+										<br />
+										φᵢ = (i + 0.5) Ω/N {p.form === 2 ? "− π" : ""} ={" "}
+										{fmt(tr.phi)} rad
+										<br />
+										Jᵢ = 0.108 (cos φᵢ, 0, sin φᵢ) m
+									</code>
+								</section>
+								<section>
+									<h2>02　{l[6]}</h2>
+									<code>
+										θ = {p.inclination}° = {fmt(tr.slope)} rad
+										<br />u = (cos θ cos φᵢ, sin θ, cos θ sin φᵢ)
+										<br />v = (−sin φᵢ, 0, cos φᵢ)　 n = u × v
+									</code>
+								</section>
+							</>
+						) : (
+							<>
+								<section>
+									<h2>01　{l[5]}</h2>
+									<code>
+										N = 3 × {p.levels} = {3 * p.levels}　 f = i / (N − 1) ={" "}
+										{fmt(tr.i / (p.levels * 3 - 1))}
+										<br />
+										φᵢ = 0.12 + i π(3 − √5) = {fmt(tr.phi)} rad　 Δφ ≈ 137.508°
+										<br />
+										Pᵢ = (0.026 sin(0.61i), 0.28 + 0.119i, 0.023 sin(0.86i)) m
+									</code>
+								</section>
+								<section>
+									<h2>02　{l[6]}</h2>
+									<code>
+										M = round(8 − 5 f¹·⁷) = {tr.steps}　 q = j / M ={" "}
+										{fmt(tr.j / tr.steps)}
+										<br />
+										θⱼ = 0.08 + 0.55 f² + 0.69 q² = {fmt(tr.slope)} rad
+										<br />
+										dⱼ = (cos θⱼ cos φᵢ, sin θⱼ, cos θⱼ sin φᵢ)
+										<br />
+										J₀ = Pᵢ　 Jⱼ = Jⱼ₋₁ + 0.157 dⱼ = {vec(tr.joint)} m
+									</code>
+								</section>
+							</>
+						)}
+						<section>
+							<h2>03　{l[7]}</h2>
+							<code>
+								{p.form ? (
+									<>a = {fmt(f.a)} m　 b = 0.39a</>
+								) : (
+									<>
+										β = {tr.side ? p.angle : 0}°　 τ = 0.24 + 0.16 sin(i + 0.8j)
+										<br />e = (−sin φᵢ, 0, cos φᵢ)　 k = s ≠ 0 ? s : 1<br />w =
+										k e cos τ − (dⱼ × e) sin τ　 u = dⱼ cos β + w sin β<br />h =
+										dⱼ × w　 γ = 0.35 sin(3i + j + s) + 0.22
+										<br />v = (h × u) cos γ + h sin γ　 n = u × v<br />a ={" "}
+										{p.size / 200} (0.77 + 0.23 sin πq)(1 − 0.16f) m　 b = 0.39a
+									</>
+								)}
+								<br />C = {p.form === 3 ? "Jᴰ" : p.form ? "Jᵢ" : "Jⱼ"} + (a +
+								0.029) u = {vec(f.c)} m<br />X = C + ax u + by v ± 0.001 n　 x²
+								+ |y| ≤ 1<br />
+								Aₗ = 2ab ∫₋₁¹ 2(1 − x²) dx = 16ab / 3 ={" "}
+								{fmt((16 * f.a * f.b) / 3)} m²
+							</code>
+						</section>
+					</>
+				)
 			)}
 			<section>
 				<h2>
@@ -242,7 +284,7 @@ export function Derivation({
 					)}
 				</code>
 			</section>
-			{p.tree && (
+			{p.tree && !wing && !f.needle && (
 				<Fibers lang={lang} p={p} config={fibers} mass={r?.network.mass} />
 			)}
 		</div>

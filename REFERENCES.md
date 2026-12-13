@@ -14,3 +14,10 @@
 - [NIST 等溫腔體有效放射率研究](https://www.nist.gov/publications/effective-emissivity-cylindrical-cavity-inclined-bottom-i-isothermal-cavity-0) 示範以光線追蹤處理多次反射。細絨毛尚未完成此項建模，故只報告新增質量與幾何面積。
 
 [重現本機參數搜尋](research/README.md) · [數學與物理](https://vaderchen.github.io/BioRad/#math)
+
+## 新增仿生形態
+
+- [銀杏二歧葉脈的輸導路徑](https://pubmed.ncbi.nlm.nih.gov/42041876/) 支持研究分叉與路徑長度的關係。工程模型以傅立葉導熱定律求解，沒有直接套用植物流體阻力。
+- [蝶翅的熱調節研究](https://www.nature.com/articles/s41467-020-14408-8) 觀察到鱗片和翅脈的區域性放射差異。此版只取其幾何，未移植光譜物性。
+- [甲蟲鞘翅仿生夾層核心](https://www.sciencedirect.com/science/article/pii/S0263823124000168) 與 [表皮局部挫屈研究](https://research.manchester.ac.uk/files/195776704/1_s2.0_S0263823121003013_main.pdf) 是夾層啟發來源。BioRad 的等距直肋與厚度分布為獨立設計。
+- [薄板穩定性參考](https://engineeringlibrary.org/reference/analysis-of-plates-special-topics-air-force-stress-manual) 與 [NASA 夾層失穩討論](https://ntrs.nasa.gov/citations/20205011530) 說明局部與整體失穩應分開檢查。此處只進行局部板與梁的初篩。

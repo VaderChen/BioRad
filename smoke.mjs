@@ -35,6 +35,14 @@ try {
 	await page.screenshot({ path: "dist/../preview.png" });
 	for (const lang of ["ja", "ko", "zh-Hant", "en", "auto"]) {
 		await page.locator("nav select").selectOption(lang);
+		assert.equal(await page.locator("#geometry").count(), 1);
+		assert.equal(await page.locator("#geometry optgroup").count(), 4);
+		assert.equal(await page.locator("#geometry option").count(), 11);
+		assert.equal(
+			new Set(await page.locator("#geometry option").allTextContents()).size,
+			11,
+		);
+
 		await page.waitForFunction(
 			(l) => document.documentElement.lang === l,
 			lang === "auto" ? "en" : lang,
@@ -46,14 +54,34 @@ try {
 	assert.match(await page.locator(".proof").innerText(), /137.508/);
 	await page.screenshot({ path: "math-preview.png", fullPage: true });
 	await page.locator('a[href="#demo"]').click();
-	for (const name of ["Rosette", "Fan", "Fractal"]) {
-		await page.locator(".switch").getByText(name, { exact: true }).click();
+	for (const name of [
+		"rosette",
+		"fan",
+		"fractal",
+		"spiral-aloe",
+		"fern",
+		"radial-needles",
+		"ginkgo",
+		"elytron",
+		"butterfly",
+	]) {
+		await page.locator("#geometry").selectOption(name);
 		await page.locator(".run").click();
 		await ready();
 		await page.locator('a[href="#math"]').click();
 		await page.waitForSelector(".proof output");
 		const proof = await page.locator(".proof").innerText();
-		assert(proof.includes(name === "Fractal" ? "λ =" : "Ω ="));
+		assert(
+			proof.includes(
+				name === "fractal"
+					? "λ ="
+					: name === "elytron"
+						? "Gᵥ"
+						: name === "fan" || name === "rosette"
+							? "Ω ="
+							: "n = u × v",
+			),
+		);
 		await page.waitForTimeout(200);
 		if (!process.env.CI)
 			await page
@@ -61,13 +89,13 @@ try {
 				.screenshot({ path: "/tmp/biorad-" + name + ".png" });
 		await page.locator('a[href="#demo"]').click();
 	}
-	await page.getByText("Flat panel", { exact: true }).first().click();
+	await page.locator("#geometry").selectOption("panel");
 	await page.locator("#metal").selectOption("1");
 	await page.locator("aside select").last().selectOption("2");
 	await page.locator(".run").click();
 	await ready();
 	assert.match(await page.locator(".metrics").first().innerText(), /100.0/);
-	await page.locator(".switch button").first().click();
+	await page.locator("#geometry").selectOption("spiral-tree");
 	await page.locator("input").first().press("End");
 	await page.locator(".run").click();
 	await ready();
@@ -114,6 +142,17 @@ try {
 	await page.locator('a[href="#demo"]').click();
 	await page.setViewportSize({ width: 375, height: 820 });
 	await page.reload();
+	await page.locator("nav select").selectOption("zh-Hant");
+	await page.locator("#geometry").selectOption("elytron");
+	await page.locator(".run").click();
+	await ready();
+	await page.waitForSelector(".cut");
+	assert.equal(
+		await page.locator("#geometry option:checked").innerText(),
+		"甲蟲鞘翅",
+	);
+	await page.locator("#geometry").selectOption("butterfly");
+	await page.locator(".run").click();
 	await ready();
 	assert(
 		await page.evaluate(

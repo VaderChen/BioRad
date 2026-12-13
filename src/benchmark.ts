@@ -137,7 +137,7 @@ export function study(index: number, n = 96, metal = 0) {
 		h = S.width,
 		d = 0.007;
 	const ceiling = 2 * (w * h + d * (w + h)) * S.sigma * S.source ** 4;
-	const target = 2000 * base.specific;
+	const target = 200 * base.specific;
 	return {
 		spec: S,
 		env,

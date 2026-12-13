@@ -35,15 +35,30 @@ function draw(
 		const r = 0.4 + random() * 1.25;
 		ctx.fillRect(random() * w, random() * h, r, r);
 	}
+	const { faces, stems } = geometry(p);
+	const extra = p.tree && p.form >= 4;
+	const height =
+		p.tree && p.form === 8 ? 0 : Math.max(...faces.map((f) => f.c[1] + f.a));
+	const span =
+		p.tree && p.form === 8
+			? 1.2
+			: Math.max(height, ...faces.map((f) => 2 * (Math.abs(f.c[0]) + f.a)));
 	const radial = p.tree && (p.form === 1 || p.form === 2);
-	const scale = radial
-		? (zoom * Math.min(w, h)) / 0.86
-		: p.tree && p.form === 3
-			? (zoom * Math.min(w, h)) / 1.85
-			: zoom *
-				Math.min(w / 3.3, h / (p.tree ? 1.5 + 0.357 * (p.levels - 1) : 2.7));
+	const scale = extra
+		? (zoom * Math.min(w, h)) / (span * 1.2)
+		: radial
+			? (zoom * Math.min(w, h)) / 0.86
+			: p.tree && p.form === 3
+				? (zoom * Math.min(w, h)) / 1.85
+				: zoom *
+					Math.min(w / 3.3, h / (p.tree ? 1.5 + 0.357 * (p.levels - 1) : 2.7));
 	const rot = new Euler(
-		pitch + (radial ? 0.58 : 0),
+		pitch +
+			(extra
+				? [0.6, -0.3, -0.12, -0.35, -0.07, -0.23][p.form - 4]
+				: radial
+					? 0.58
+					: 0),
 		yaw + (p.tree && p.form === 3 ? 0.69 : 0),
 		0,
 		"XYZ",
@@ -53,13 +68,17 @@ function draw(
 		vec([
 			v[0],
 			v[1] -
-				(radial
-					? 0
-					: p.tree && p.form === 3
-						? 0.7
-						: p.tree
-							? 0.54 + 0.1785 * (p.levels - 1)
-							: 1),
+				(extra
+					? p.form === 6
+						? 0.05
+						: height / 2
+					: radial
+						? 0
+						: p.tree && p.form === 3
+							? 0.7
+							: p.tree
+								? 0.54 + 0.1785 * (p.levels - 1)
+								: 1),
 			v[2],
 		]).add(new Vector3(w / 2, -h * 0.5, 0));
 	const line = (a: Vector3, b: Vector3, color: string, width: number) => {
@@ -86,15 +105,15 @@ function draw(
 		ctx.lineWidth = 1;
 		ctx.stroke();
 	}
-	const { faces, stems } = geometry(p);
+
 	ctx.lineCap = "round";
-	for (const [from, to, r] of stems.slice(1)) {
+	for (const [from, to, r] of stems.slice(extra ? 0 : 1)) {
 		const a = point(from),
 			b = point(to);
 		for (const [i, color] of ["#9f4926", "#f88940", "#ffd192"].entries())
 			line(a, b, color, scale * r * (2 - i * 0.78));
 	}
-	if (p.tree) {
+	if (p.tree && !extra) {
 		const grad = ctx.createLinearGradient(
 			base.x - scale * 0.105,
 			0,
@@ -124,6 +143,31 @@ function draw(
 		const c = point(face.c),
 			u = vec(face.u).multiplyScalar(face.a),
 			v = vec(face.v).multiplyScalar(face.b);
+		if (p.tree && p.form === 8) {
+			const x = vec([0.5, 0, 0]),
+				y = vec([0, 0.12, 0]),
+				middle = point([0, Math.sign(face.c[0]) * 0.13, 0]);
+			ctx.save();
+			ctx.transform(x.x, -x.y, y.x, -y.y, middle.x, -middle.y);
+			ctx.fillStyle = "#27998b";
+			ctx.fillRect(-1, -1, 2, 2);
+			if (face.c[0] > 0)
+				for (let i = 0; i <= p.bays / 2; i++) {
+					ctx.fillStyle = "#e6b467";
+					ctx.fillRect((2 * i) / p.bays, -1, 0.002, 2);
+				}
+			ctx.restore();
+			continue;
+		}
+		if (face.needle) {
+			line(
+				c.clone().sub(u),
+				c.clone().add(u),
+				face === selected ? "#ffc05d" : "#3dc7aa",
+				2 * scale * face.b,
+			);
+			continue;
+		}
 		ctx.save();
 		ctx.transform(u.x, -u.y, v.x, -v.y, c.x, -c.y);
 		const g = ctx.createLinearGradient(0, -1, 0, 1);
@@ -251,6 +295,39 @@ export function View({
 					</button>
 				))}
 			</div>
+			{p.tree && p.form === 8 && (
+				<div className="cut">
+					<span>
+						{t[62]} {p.rib} μm　{t[63]} {p.depthMM} mm
+					</span>
+					<svg role="img" viewBox={`0 0 ${3000 / p.bays} ${p.depthMM}`}>
+						<title>{t[66]}</title>
+						{[0, p.depthMM - 0.4].map((z) => (
+							<rect
+								key={z}
+								width={3000 / p.bays}
+								height={0.4}
+								y={z}
+								fill="#45cebb"
+							/>
+						))}
+						{[0, 1, 2, 3].map((j) => (
+							<rect
+								key={j}
+								x={(j * (1000 - p.rib / 1000)) / p.bays}
+								width={p.rib / 1000}
+								y={0.4}
+								height={p.depthMM - 0.8}
+								fill="#ffbe73"
+								stroke="#ffbe73"
+								strokeWidth=".5"
+								vectorEffect="non-scaling-stroke"
+							/>
+						))}
+					</svg>
+					<span>x = 0　↔ {((1000 - p.rib / 1000) / p.bays).toFixed(2)} mm</span>
+				</div>
+			)}
 			<small className="hint">
 				<MousePointer2 />
 				{t[16]}

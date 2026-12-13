@@ -16,7 +16,7 @@ Choose a tree or panel, select a metal and a surface finish, then run the model.
 - **Leaf microfibers.** Specify number density per mm², length and diameter in μm. Identical cylindrical fibers cover both faces on a square lattice. Pitch must exceed diameter. Sidewalls add geometric area. End caps replace footprints. The local cross section and mass estimate are separate from the clean-leaf power model. Fiber shadowing, temperature gradients and attachment strength remain open research questions.
 - **Inactive research inputs.** Composite matrix, reinforcement, volume fraction, layup, material mapping, anisotropic conductivity, porosity, joints, fiber distribution, orbit, aging, loads and limits are saved in the JSON research block only. Blank entries remain null. No composite mixing rule is assumed.
 
-The 2,000× specific heat rejection target remains unmet. The independent 350 K tapered-fin benchmark screens bending and compares both W/kg and equal-mass power. Its results do not represent the 3D tree.
+The 200× specific heat rejection target remains unmet. The independent 350 K tapered-fin benchmark screens bending and compares both W/kg and equal-mass power. Its results do not represent the 3D tree.
 
 ## Development
 
@@ -25,3 +25,9 @@ Use Node.js 24 and npm. Run `npm ci` and `npm run dev`. Before contributing run 
 ## Morphologies and evidence
 
 Choose a spiral tree, rosette, fan, recursive fractal or the reference panel. Fractal depth and branch length ratio control a finite binary tree with alternating split planes and conserved junction cross section. [Research sources](REFERENCES.md) distinguish botanical inspiration from thermal evidence. [Reproduce the 21,714-case parameter study](research/README.md).
+
+## Geometry selector
+
+One grouped menu now holds 11 geometries. The six additional options are spiral aloe, fern frond, radial needles, ginkgo veins, beetle elytron and butterfly scales. Their mathematical constructions and heat paths are described in [MODEL.md](MODEL.md). The elytron is a ribbed sandwich panel. Its cutaway hides part of the skin only for display.
+
+[Sandwich study](research/ELYTRON.md) compares specific rejection and equal-mass power separately. In the 350 K aluminum reference case, the lightweight design achieves about 1.84× W/kg but rejects fewer total watts than the uniform fin. The equal-mass candidate achieves about 1.18× power. These are numerical screening results. The revised 200× target remains open.
