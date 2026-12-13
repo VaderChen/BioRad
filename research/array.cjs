@@ -167,9 +167,16 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 		liquidCharge: 0,
 	};
 	// 受壓蓋板局部簡支條帶，肋距 2 mm。
+	if (cfg.header) Object.assign(mass, cfg.header.mass);
 	const coverStress =
-		0.75 * cfg.pressure * (0.002 / min(cfg.plate, cfg.cover)) ** 2;
-	let usage = max(rad.part.usage, (coverStress * s.safety) / s.yieldStress);
+		0.75 *
+		cfg.pressure *
+		((cfg.header?.pitch ?? 0.002) / min(cfg.plate, cfg.cover)) ** 2;
+	let usage = max(
+		cfg.header?.usage ?? 0,
+		rad.part.usage,
+		(coverStress * s.safety) / s.yieldStress,
+	);
 	function branch(units, mult, span, half) {
 		const count = units.length;
 		let downstream = 0;
@@ -277,23 +284,29 @@ function solve(z, i) {
 		const rate = w / hot.latent;
 		// 共用蒸發器兩側出氣。等效 1 m 寬的淺腔，保守以全流量走半寬。
 		const gas = sat(tev - 4);
+		const zones = cfg.header?.zones ?? 1,
+			gap = cfg.header?.gap ?? 0.00192;
 		const u =
-			(n * rate) / (2 * gas.vapor * cfg.chamber * (1 - cfg.ribFraction));
-		const diameter = (2 * cfg.chamber * 0.00192) / (cfg.chamber + 0.00192);
+			(n * rate) /
+			(2 * zones * gas.vapor * cfg.chamber * (1 - cfg.ribFraction));
+		const diameter = (2 * cfg.chamber * gap) / (cfg.chamber + gap);
 		const reynolds = (gas.vapor * u * diameter) / 9e-6;
 		const collector =
-			(((max(96 / reynolds, 0.05) * cfg.area) / (2 * diameter) + 2) *
+			(((max(96 / reynolds, 0.05) * cfg.area) / (2 * zones * diameter) + 2) *
 				gas.vapor *
 				u *
 				u) /
 			2;
-		let vapor = collector,
-			liquid = 0,
-			speed = u;
+		const header = cfg.header?.loss(rate, gas, hot, cfg);
+		const inlet = collector + (header?.vapor ?? 0),
+			outlet = header?.liquid ?? 0;
+		let vapor = inlet,
+			liquid = outlet,
+			speed = max(u, header?.speed ?? 0);
 		// 各自取兩相最差路徑，短路徑假設以節流平衡。
 		for (const path of paths) {
-			let pv = collector,
-				pl = 0;
+			let pv = inlet,
+				pl = outlet;
 			for (const [a, b] of path) {
 				const va = pipeDrop(a, rate, gas, cfg),
 					lb = pipeDrop(b, rate, hot, cfg);
@@ -344,6 +357,7 @@ function solve(z, i) {
 			latent,
 			sensible,
 			collector,
+			...(header ? { header } : {}),
 			vapor,
 			liquid,
 			wick,
@@ -400,4 +414,13 @@ function evaluate(z) {
 		gain: min(...results.map((x) => x.ratio)),
 	};
 }
-module.exports = { settings, radiator, layout, solve, evaluate, pipeDrop, sat };
+module.exports = {
+	settings,
+	radiator,
+	layout,
+	solve,
+	evaluate,
+	line,
+	pipeDrop,
+	sat,
+};

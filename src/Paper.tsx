@@ -1,3 +1,4 @@
+import zones from "../research/zones.json";
 import leaf from "../research/leaf.json";
 import { foilCases, schemes, titles } from "./Foil";
 import arrays from "../research/array.json";
@@ -431,7 +432,9 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 						"고찰 및 한계",
 					)}
 				</h2>
-				<Eq n={11}>Q ≤ σAₑₙᵥ(T⁴ − T₀⁴)　　m₅₀ ≤ Q / (50 Pₘ(ref))</Eq>
+				<Eq n={11}>
+					Q ≤ σAₑₙᵥ(T⁴ − T₀⁴)　　mᵣ ≤ Q / (r Pₘ(ref))　　r = 10, 20, 50
+				</Eq>
 				<p>
 					{l(
 						"The 1.021 m² blackbody bound assumes no surface hotter than the root. Table 4 gives mass limits at that bound and at the computed output. Contact conductance, coating, charge distribution, shell strength and deployment need validation.",
@@ -732,6 +735,82 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 						"最高出力の52枚案は毛細管圧の 77.92% を使い、上限 78% に近い。50 g 追加と局部損失係数2倍を同時に満たすのは余裕を持たせた案のみ。100 μm 基準の 4 m² 配管で最高出力案のパネルを使うと最小比は 0.869。細孔半径 0.85 μm は要検証。",
 						"최고 출력 52장 구성은 모세관압의 77.92%를 써서 상한 78%에 가깝다. 50 g 추가와 국부 손실 계수 2배를 동시에 통과한 것은 여유 설계뿐이다. 최고 출력 패널을 100 μm 기준의 4 m² 배관에 적용하면 최소 비율은 0.869이다. 기공 반경 0.85 μm는 검증이 필요하다.",
 					)}
+				</p>
+				<h3>
+					4.6　
+					{l(
+						"Zoned evaporators at the reference mass limit",
+						"依對照實際質量限制分區蒸發器",
+						"基準質量を上限とする分割蒸発器",
+						"기준 질량을 상한으로 한 분할 증발기",
+					)}
+				</h3>
+				<p>
+					{l(
+						"At a fixed 70 °C root, we screened 320,000 layouts at or below the 100 μm array’s mass of 1.6406 kg. Each zone adds two vapor and two liquid headers. Table 9 uses the lowest net power ratio across four environments. Panel area varies from 22 to 26 m² versus 4 m² for the reference.",
+						"固定根溫 70°C，以 100 μm 陣列實際質量 1.6406 kg 為上限，搜尋 32 萬組配置。每區計入兩條供汽和兩條回液集管。表九取四環境中最低淨散熱功率比。展開面積為 22 至 26 m²，對照為 4 m²。",
+						"根元を 70 °C に固定し、100 μm 基準の実質量 1.6406 kg を上限に32万条件を探索した。各区画に蒸気と液の集合管を各2本含む。表9は4環境の最小正味放熱比。展開面積は22〜26 m²、基準は4 m²。",
+						"기저 온도 70 °C에서 100 μm 기준의 실제 질량 1.6406 kg을 상한으로 32만 조건을 조사했다. 구역마다 증기 및 액체 집합관을 각각 두 개 포함했다. 표 9는 네 환경 중 최저 순방열비다. 전개 면적은 22~26 m²이며 기준은 4 m²다.",
+					)}
+				</p>
+				<table>
+					<caption>
+						{l(
+							"Table 9. Separate optimizations by zone count",
+							"表九　各分區數獨立最佳化結果",
+							"表9　区画数別の最適化結果",
+							"표 9　구역 수별 최적화 결과",
+						)}
+					</caption>
+					<thead>
+						<tr>
+							<th>{l("Selection", "條件", "条件", "조건")}</th>
+							<th>kg</th>
+							<th>{l("Deep space", "深空", "深宇宙", "심우주")} (kW)</th>
+							<th>100 μm</th>
+							<th>2 μm</th>
+						</tr>
+					</thead>
+					<tbody>
+						{(
+							["z1", "z2", "z3", "specific", "margin", "stressed"] as const
+						).map((k, i) => {
+							const x = zones.rows[k];
+							return (
+								<tr key={k}>
+									<th>
+										{i < 3
+											? `${i + 1} ${l(i ? "zones" : "zone", "區", "区画", "구역")}`
+											: [
+													l("W/kg", "比功率", "比出力", "비출력"),
+													l("Margin", "裕量案", "余裕案", "여유 설계"),
+													l("Stress test", "聯合測試", "負荷試験", "부하 시험"),
+												][i - 3]}
+									</th>
+									<td>{x.total.toFixed(4)}</td>
+									<td>{(x.watts[0] / 1000).toFixed(3)}</td>
+									<td>{x.gain.toFixed(3)}×</td>
+									<td>
+										{Math.min(
+											...x.watts.map((w, j) => w / zones.rows.foil2.watts[j]),
+										).toFixed(3)}
+										×
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+				<p>
+					{l(
+						"The stress test adds 50 g and doubles local loss coefficients. The 2 μm column uses a separately optimized uniform tube array. Even with zero pressure loss, the two-zone root allows 32.46 kW within the return temperature range. The 10×, 20× and 50× deep-space targets require 43.47, 86.94 and 217.35 kW.",
+						"裕量案另加 50 g 並加倍局部壓損係數。2 μm 欄使用另行搜尋的等壁直管陣列。即使忽略壓降，在回液溫度範圍內雙區根部最多允許 32.46 kW。深空 10、20、50 倍分別需要 43.47、86.94、217.35 kW。",
+						"負荷試験は50 gを加え局所損失係数を倍増した。2 μm 列は別途探索した等厚管基準。圧損ゼロでも戻り温度範囲内の2区画の上限は32.46 kW。深宇宙で10、20、50倍には各43.47、86.94、217.35 kW が必要。",
+						"부하 시험은 50 g을 추가하고 국부 손실 계수를 두 배로 했다. 2 μm 열은 별도로 탐색한 균일 직관 기준이다. 압력 손실이 없어도 회수 온도 범위에서 두 구역의 상한은 32.46 kW다. 심우주 10, 20, 50배에는 각각 43.47, 86.94, 217.35 kW가 필요하다.",
+					)}{" "}
+					<a href="https://github.com/VaderChen/BioRad/blob/main/research/ZONES.md">
+						{l("Methods", "計算方法", "計算方法", "계산 방법")} ↗
+					</a>
 				</p>
 				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
 				<Eq n={19}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>

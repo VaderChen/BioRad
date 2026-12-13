@@ -20,19 +20,23 @@ assert(Math.abs(speed(hi) - 35) < 1e-8);
 const rangeLimit = (c.root - c.subcool - c.minK) / resistance;
 const base = reference.results[0].watts;
 const black = s.sigma * (c.root ** 4 - s.space ** 4);
-const targets = [50, 100, 150, 200].map((gain) => {
+const targets = [10, 20, 50].map((gain) => {
 	const watts = base * gain;
 	const projected = watts / (2 * black);
 	return {
 		gain,
 		watts,
 		projected,
-		maxKgM2: c.budget / projected,
+		maxKgM2: reference.total / projected,
 		minConductance: watts / (c.root - c.subcool - c.minK),
 		minOpening: watts / (35 * latent * sat(c.root - 4).vapor),
 	};
 });
-assert(rangeLimit < hi && hi < targets[0].watts);
+assert(
+	rangeLimit < targets[0].watts &&
+		targets[0].watts < hi &&
+		hi < targets[1].watts,
+);
 console.log(
 	JSON.stringify(
 		{ resistance, opening, speedLimit: hi, rangeLimit, targets },

@@ -1,3 +1,5 @@
+import { gains } from "./milestones";
+import zones from "../research/zones.json";
 import study from "../research/leaf.json";
 import { useState } from "react";
 
@@ -81,6 +83,9 @@ export const foilCases = reference.controls;
 export function Foil({ lang }: { lang: number }) {
 	const l = (en: string, zh: string, ja: string, ko: string) =>
 		[en, zh, ja, ko][lang];
+	const [zone, pickZone] = useState<"z1" | "z2" | "z3">("z2");
+	const candidate = zones.rows[zone];
+	const base = study.refs[study.refs.findIndex((x) => x.foil === 100)];
 	const [thickness, set] = useState(100);
 	const [scheme, choose] = useState<Scheme>("power");
 	const full = study.designs[scheme];
@@ -178,7 +183,8 @@ export function Foil({ lang }: { lang: number }) {
 						"最小出力比",
 						"최소 출력비",
 					)}{" "}
-					<output>{bio ? `${minimum.toFixed(2)}×` : "—"}</output> / 50×
+					<output>{bio ? `${minimum.toFixed(2)}×` : "—"}</output> · 10 / 20 /
+					50×
 				</strong>
 			</div>
 			{!bio ? (
@@ -295,13 +301,76 @@ export function Foil({ lang }: { lang: number }) {
 			)}
 			<p>
 				{l(
-					"Model estimates. The 50× threshold applies to total power in every environment.",
-					"50 倍門檻要求四個環境的總功率比都達標。",
-					"全環境で総出力比 50 倍を目標とする。",
-					"모든 환경에서 총출력비 50배가 목표다.",
+					"Model estimates. Each milestone applies to total power in every environment.",
+					"各階段門檻要求四個環境的總功率比都達標。",
+					"全環境で各段階の総出力比を目標とする。",
+					"모든 환경에서 단계별 총출력비가 목표다.",
 				)}{" "}
 				<a href="#paper">{l("Paper", "論述", "論文", "논문")} §4.5 ↗</a>
 			</p>
+			<details id="zone-study">
+				<summary>
+					{l(
+						"Zoned evaporator · fixed 100 μm reference",
+						"分區蒸發器 · 固定 100 μm 對照",
+						"分割蒸発器 · 100 μm 基準固定",
+						"분할 증발기 · 100 μm 기준 고정",
+					)}
+				</summary>
+				<label>
+					{l("Zones", "分區數", "区画数", "구역 수")}{" "}
+					<select
+						value={zone}
+						onChange={(e) => pickZone(e.target.value as typeof zone)}
+					>
+						{(["z1", "z2", "z3"] as const).map((key, i) => (
+							<option key={key} value={key}>
+								{i + 1}
+							</option>
+						))}
+					</select>
+				</label>
+				<p>
+					70 °C · {candidate.n * 0.5} m² / 4 m² · {candidate.total.toFixed(4)}{" "}
+					kg ≤ {base.total.toFixed(4)} kg ·{" "}
+					<strong>{candidate.gain.toFixed(3)}×</strong>
+				</p>
+				<div style={{ overflowX: "auto" }}>
+					<table>
+						<caption>
+							{l(
+								"Net power and targets (kW)",
+								"淨散熱功率與目標（kW）",
+								"正味放熱量と目標（kW）",
+								"순방열량 및 목표 (kW)",
+							)}
+						</caption>
+						<thead>
+							<tr>
+								<th>{l("Case", "環境", "環境", "환경")}</th>
+								<th>1×</th>
+								<th>BioRad</th>
+								{gains.map((g) => (
+									<th key={g}>{g}×</th>
+								))}
+							</tr>
+						</thead>
+						<tbody>
+							{names.map((name, i) => (
+								<tr key={name}>
+									<th>{name}</th>
+									<td>{(base.watts[i] / 1000).toFixed(2)}</td>
+									<td>{(candidate.watts[i] / 1000).toFixed(2)}</td>
+									{gains.map((g) => (
+										<td key={g}>{((g * base.watts[i]) / 1000).toFixed(2)}</td>
+									))}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+				<a href="#paper">{l("Paper", "論述", "論文", "논문")} §4.6 ↗</a>
+			</details>
 		</section>
 	);
 }

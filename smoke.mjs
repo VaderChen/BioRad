@@ -39,6 +39,21 @@ try {
 		const control = page.locator("#foil-gauge");
 		assert.equal(await control.inputValue(), "100");
 		assert.equal(await page.locator("#foil output").innerText(), "5.21×");
+		const study = page.locator("#zone-study");
+		await study.locator("summary").click();
+		for (const [k, g] of [
+			["z1", "5.217×"],
+			["z3", "5.230×"],
+			["z2", "5.236×"],
+		]) {
+			await study.locator("select").selectOption(k);
+			assert.equal(await study.locator("strong").innerText(), g);
+		}
+		assert.match(
+			await study.locator("table").innerText(),
+			/43\.47[\s\S]*86\.94[\s\S]*217\.35/,
+		);
+		await study.locator("summary").click();
 		const areaToggle = page.locator('#foil input[type="checkbox"]');
 		await areaToggle.check();
 		assert.equal(await page.locator("#foil output").innerText(), "0.87×");
@@ -240,16 +255,23 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 8);
+		assert.equal(await page.locator(".paper table").count(), 9);
 		assert.match(
 			await page.locator(".paper table").nth(6).innerText(),
 			/4\.649×/,
 		);
 		assert.equal(await page.locator(".paper .equation").count(), 19);
-		assert.match(await page.locator(".paper table").nth(3).innerText(), /200×/);
-		assert.equal(await page.locator(".paper li a").count(), 15);
+		assert.match(
+			await page.locator(".paper table").nth(3).innerText(),
+			/10×[\s\S]*20×[\s\S]*50×/,
+		);
 		assert.match(
 			await page.locator(".paper table").last().innerText(),
+			/5\.236×/,
+		);
+		assert.equal(await page.locator(".paper li a").count(), 15);
+		assert.match(
+			await page.locator(".paper table").nth(7).innerText(),
 			/5\.208×/,
 		);
 		assert.match(

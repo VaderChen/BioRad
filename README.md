@@ -10,6 +10,8 @@ Choose a tree or panel, select a metal and a surface finish, then run the model.
 
 ## Primary comparison at 70 °C
 
+The [zoned evaporator study](research/ZONES.md) caps mass at the 100 μm reference’s modeled 1.6406 kg. The 1.6302 kg two-zone candidate delivers at least 5.236× its net power across four environments, or 1.146× against a 2 μm uniform control. The 10×, 20× and 50× goals remain open. The demo lists target loads for each environment.
+
 The [branching array study](research/LEAF.md) compares modeled systems under a 1.668 kg budget at a 70 °C root. The 100 μm reference follows the conductive layer thickness in a [spacecraft radiator patent](https://patents.google.com/patent/EP0822139A1/en). Peak performance reaches a minimum 5.21× total power over four cases using 26 m² against 4 m². At equal area the same panels deliver 86.9–87.8% of the control. The 48-panel design with extra pressure and mass allowance reaches 4.96× and passes the combined stress test. No candidate reaches 50×. The [previous study](research/FOIL.md) and 1 mm comparisons remain available for reproduction.
 
 ## Nominal equilibrium
