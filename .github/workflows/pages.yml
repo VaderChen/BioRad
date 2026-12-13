@@ -15,6 +15,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: node research/check-veins.cjs
+      - run: node research/rib-report.cjs --check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke

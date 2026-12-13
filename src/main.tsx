@@ -1,3 +1,4 @@
+import { ReturnPanel } from "./ReturnPanel";
 import { Paper, paperLabel } from "./Paper";
 import { forms, catalog, groups } from "./botany";
 import { Future, archive, type Reserved } from "./Future";
@@ -450,6 +451,7 @@ function App() {
 								/>
 							)}
 							<Study lang={i} metal={p.metal} key={p.metal} />
+							<ReturnPanel lang={i} />
 							<Future lang={i} values={future} set={store} />
 						</>
 					)}

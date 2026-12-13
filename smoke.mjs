@@ -166,6 +166,23 @@ try {
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	);
+	await page.locator('a[href="#demo"]').click();
+	const flow = page.locator(".return-panel");
+	assert.match(await flow.innerText(), /105.483/);
+	const pump = flow.locator('input[type="checkbox"]');
+	await pump.check();
+	assert(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	);
+	if (!process.env.CI) await flow.screenshot({ path: "/tmp/ribs-panel.png" });
+	assert.match(await flow.innerText(), /87.097/);
+	await flow.locator('input[type="range"]').first().press("End");
+	await flow.locator("[role=status]").waitFor();
+	await flow.locator("select").selectOption("3");
+	await pump.uncheck();
+	assert.match(await flow.innerText(), /104.001/);
 	await page.locator('a[href="#paper"]').click();
 	await page.reload();
 	for (const [lang, title] of [
@@ -176,10 +193,10 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 4);
-		assert.equal(await page.locator(".paper .equation").count(), 11);
-		assert.match(await page.locator(".paper table").last().innerText(), /200×/);
-		assert.equal(await page.locator(".paper li a").count(), 9);
+		assert.equal(await page.locator(".paper table").count(), 5);
+		assert.equal(await page.locator(".paper .equation").count(), 16);
+		assert.match(await page.locator(".paper table").nth(3).innerText(), /200×/);
+		assert.equal(await page.locator(".paper li a").count(), 11);
 		assert.match(
 			await page.locator(".paper table").nth(2).innerText(),
 			/58.69/,

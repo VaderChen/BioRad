@@ -1,3 +1,4 @@
+import { moduleData } from "./returnPower";
 import { milestones } from "./milestones";
 import { Printer } from "lucide-react";
 import veins from "../research/veins.json";
@@ -41,6 +42,14 @@ const refs = [
 	[
 		"K. Sun et al. Metasurface optical solar reflectors using AZO transparent conducting oxides for radiative cooling of spacecraft. ACS Photonics (2018).",
 		"https://eprints.soton.ac.uk/416749/1/SunACSPhotonics2017.pdf",
+	],
+	[
+		"J. Ku (2016). Capillary Two-Phase Thermal Devices. NASA.",
+		"https://ntrs.nasa.gov/citations/20160004212",
+	],
+	[
+		"US Department of Energy. Thermodynamics, Heat Transfer, and Fluid Flow. DOE-HDBK-1012/1-92.",
+		"https://www.energy.gov/sites/default/files/2026-04/DOE-HDBK-1012-92_VOL1.pdf",
 	],
 ];
 function Eq({ n, children }: { n: number; children: string }) {
@@ -485,10 +494,86 @@ export function Paper({ lang }: { lang: number }) {
 				</table>
 				<p>
 					{l(
-						"The last two columns give maximum module mass at the blackbody ceiling and at the current predicted power. Only the first stage passes under nominal assumptions. At 200× the current output allows less mass than the tube walls and foil combined.",
-						"末兩欄分別為黑體上限與目前預測功率下容許的最大模組質量。名義條件下僅通過第一階段。若功率不變，200 倍的質量預算已低於管壁與箔片的合計重量。",
-						"右2列は黒体上限と現状の出力で許される最大質量を示す。公称条件で通過するのは第1段階のみである。現状の出力では 200 倍の質量上限は管壁と箔の合計より小さい。",
-						"마지막 두 열은 흑체 상한과 현재 예측 출력에서 허용되는 최대 질량이다. 명목 조건에서 첫 단계만 통과한다. 현재 출력에서 200배의 허용 질량은 관벽과 박판의 합보다 작다.",
+						"The last two columns give maximum module mass at the blackbody ceiling and at the current predicted power. The Table 3 design passes only the first stage under nominal assumptions. At 200× the current output allows less mass than the tube walls and foil combined.",
+						"末兩欄分別為黑體上限與目前預測功率下容許的最大模組質量。表三的設計在名義條件下僅通過第一階段。若功率不變，200 倍的質量預算已低於管壁與箔片的合計重量。",
+						"右2列は黒体上限と現状の出力で許される最大質量を示す。表3の公称条件で通過するのは第1段階のみである。現状の出力では 200 倍の質量上限は管壁と箔の合計より小さい。",
+						"마지막 두 열은 흑체 상한과 현재 예측 출력에서 허용되는 최대 질량이다. 표 3의 명목 조건에서 첫 단계만 통과한다. 현재 출력에서 200배의 허용 질량은 관벽과 박판의 합보다 작다.",
+					)}
+				</p>
+				<h3>
+					4.2　
+					{l(
+						"Tapered tubes and return-flow heating",
+						"漸薄管與加壓回流發熱",
+						"テーパー管と還流の発熱",
+						"테이퍼 관과 가압 환류 발열",
+					)}
+				</h3>
+				<p>
+					{l(
+						"An extension replaces the continuous shoe with separate saddles. Wall thickness decreases from 12.3 to 2.1 μm along 104 tubes. The wick is 30 μm at the evaporator and 10.5 μm at the condenser. Unlike Tables 1–3, Table 5 includes tube emission and diffuse reflections between foil and tube. The coating and contact properties are assumed.",
+						"延伸試算改用獨立弧形管座，104 根熱管的壁厚由 12.3 漸減至 2.1 μm。蒸發段與冷凝段的毛細芯分別厚 30、10.5 μm。表五在表一至三的方法上加入管壁放射，以及箔片與管壁間的漫反射。塗層及接觸物性仍為假設。",
+						"延長解析では独立した管受けを用い、104 本の肉厚を 12.3 から 2.1 μm に減らした。芯は蒸発部 30 μm、凝縮部 10.5 μm。表5では表1〜3の方法に管放射と箔・管間の拡散反射を加えた。塗膜および接触特性は仮定値である。",
+						"확장 해석은 독립 받침과 관 104개를 쓰며 벽 두께는 12.3에서 2.1 μm로 줄어든다. 증발부와 응축부 심지는 각각 30, 10.5 μm이다. 표 5에는 표 1~3의 방법에 관 복사와 박판과 관 사이의 난반사를 추가했다. 코팅과 접촉 특성은 가정값이다.",
+					)}
+				</p>
+				<Eq n={12}>t(x) = t₁ + (t₀ − t₁)(1 − x/L)ⁿ　　n = 1.75</Eq>
+				<Eq n={13}>Jᵢ = εᵢσ(Tᵢ⁴ − T₀⁴) + (1 − εᵢ) Σⱼ Fᵢⱼ Jⱼ</Eq>
+				<p>
+					{l(
+						"Here x runs from root to tip. J is thermal radiosity above background and F is a view factor. Sunlight and albedo use shortwave absorptance. For liquid and vapor, viscous power is the integral of local volume flow times irreversible pressure loss. In passive operation the heat source sustains circulation [10]. Dissipation is internal and must be counted only once.",
+						"x 從管根量至末端。J 是扣除背景的輻射出射度，F 是視因子。日照與反照另用短波吸收率。液體與蒸氣沿途的黏滯耗散功率等於局部體積流率乘以不可逆壓降的積分。被動熱管由熱源維持循環 [10]，耗散屬於內部能量轉換，若再從淨功率扣除會重複計算。",
+						"x は根元からの距離、J は背景を差し引いた放射発散度、F は形態係数である。日射と反射光には短波吸収率を使う。液体と蒸気の散逸は局所体積流量と不可逆圧力損失の積を積分する。受動循環は熱源で駆動され [10]、内部散逸は二重に差し引かない。",
+						"x는 뿌리부터의 거리, J는 배경을 뺀 방사발산도, F는 형상계수이다. 일사와 반사광에는 단파 흡수율을 쓴다. 액체와 증기 소산은 국소 체적 유량과 비가역 압력 손실의 곱을 적분한다. 수동 순환은 열원이 구동하며 [10] 내부 소산을 중복 차감하지 않는다.",
+					)}
+				</p>
+				<Eq n={14}>Pᵥᵢₛ = Σ ∫ V̇(x) d(Δpₗₒₛₛ)　　V̇ = ṁ / ρ</Eq>
+				<Eq n={15}>Pₕ = Δpₚ V̇ₗ　　Pₑ = Pₕ / η + P₀　　Pₗₒₛₛ = Pₑ − Pₕ</Eq>
+				<Eq n={16}>Qᵤ = Q(esc) − Qₐᵦₛ − Pₑ　　Pₘ = Qᵤ / (m + mₚ)</Eq>
+				<p>
+					{l(
+						"At fixed flow, pump pressure rise Δpₚ gives hydraulic power Pₕ. Combined efficiency η excludes fixed load P₀ [11]. Assuming all input power ultimately heats the loop, subtract all electrical power Pₑ once from escaping heat less absorbed radiation. Include added mass mₚ. Excess pressure is throttled. The example does not predict a new flow rate or local hot spots.",
+						"固定流量下，泵浦壓升 Δpₚ 產生液壓功率 Pₕ。綜合效率 η 不含固定耗電 P₀ [11]。假設驅動損失與液壓功最終都在迴路中轉成熱，逸向太空的熱量扣除吸收輻射後，再扣一次總電功率 Pₑ，即為可供設備使用的淨散熱功率 Qᵤ。總質量另計泵浦與配件 mₚ。多餘壓頭假設以節流消耗。這項試算未預測新流量或局部熱點。",
+						"流量一定で昇圧 Δpₚ により水動力 Pₕ が生じる。総合効率 η は固定負荷 P₀ を含まない [11]。駆動損失と水動力が全て系内で熱になるとし、宇宙への放射から吸収と入力電力 Pₑ を一度ずつ引く。質量には追加機器 mₚ を含める。余剰圧力は絞りで消費し、流量変化や局所過熱は予測しない。",
+						"유량이 일정할 때 압력 상승 Δpₚ로 수력 동력 Pₕ가 생긴다. 종합 효율 η에 고정 부하 P₀는 포함하지 않는다 [11]. 구동 손실과 수력 동력이 모두 열로 변한다고 보고 방출열에서 흡수열과 전기 입력 Pₑ를 각각 한 번 차감한다. 부가 질량 mₚ를 포함한다. 초과 압력은 스로틀에서 소모하며 유량 변화와 국부 과열은 예측하지 않는다.",
+					)}
+				</p>
+				<table>
+					<caption>
+						{l(
+							"Table 5. Passive tapered module, 23.823 g",
+							"表五　被動漸薄管模組，23.823 g",
+							"表5　受動テーパー管、23.823 g",
+							"표 5　수동 테이퍼 관, 23.823 g",
+						)}
+					</caption>
+					<thead>
+						<tr>
+							<th>{l("Case", "情境", "条件", "조건")}</th>
+							<th>{l("Liquid", "液相", "液相", "액체")} mW</th>
+							<th>{l("Vapor", "氣相", "気相", "증기")} mW</th>
+							<th>Qᵤ W</th>
+							<th>G</th>
+						</tr>
+					</thead>
+					<tbody>
+						{moduleData.results.map((z, i) => (
+							<tr key={z.id}>
+								<th scope="row">{names[i]}</th>
+								<td>{(z.liquidW * 1000).toFixed(3)}</td>
+								<td>{(z.vaporW * 1000).toFixed(3)}</td>
+								<td>{z.watts.toFixed(2)}</td>
+								<td>{z.gain.toFixed(2)}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+				<p>
+					{l(
+						"At 2 kPa, 30% efficiency, 0.5 W fixed load and 5 g added mass, the deep-space example draws 0.510 W. Specific gain drops to 87.10×. Even without a pump, a 0.05 reduction in emittance lowers the worst gain to 91.68×. The nominal 100× result is conditional. One module rejects 1.51× the reference watts in deep space. A full array is unverified.",
+						"以壓升 2 kPa、效率 30%、固定耗電 0.5 W、附加質量 5 g 為例，深空泵浦輸入為 0.510 W，比功率增益降至 87.10 倍。即使無泵，放射率降低 0.05 也會使最差情境降至 91.68 倍。100 倍是附條件的名義比功率結果。單模組深空總功率為基準的 1.51 倍，完整陣列尚未驗證。",
+						"昇圧 2 kPa、効率 30%、固定負荷 0.5 W、追加質量 5 g の例では深宇宙での入力は 0.510 W、比放熱量は 87.10 倍に下がる。受動時も放射率が 0.05 低下すると最低 91.68 倍となる。100 倍は条件付きの比放熱量である。単体の深宇宙放熱量は 1.51 倍で、全体構成は未検証である。",
+						"압력 상승 2 kPa, 효율 30%, 고정 부하 0.5 W, 추가 질량 5 g이면 심우주에서 입력은 0.510 W이고 질량당 배율은 87.10으로 낮아진다. 수동 상태도 방사율이 0.05 낮으면 최저 91.68배이다. 100배는 조건부 질량당 수치다. 단일 모듈 심우주 총방열량은 1.51배이고 전체 배열은 미검증이다.",
 					)}
 				</p>
 				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
@@ -518,6 +603,9 @@ export function Paper({ lang }: { lang: number }) {
 				</p>
 				<div className="sources">
 					{[
+						"RIBS.md",
+						"ribs.json",
+						"axial.cjs",
 						"VEINS.md",
 						"veins.cjs",
 						"veins.json",

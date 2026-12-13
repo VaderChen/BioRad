@@ -37,3 +37,7 @@ One grouped menu now holds 11 geometries. The six additional options are spiral 
 [Read or print the paper](https://vaderchen.github.io/BioRad/#paper) · [Parallel-vein verification](research/VEINS.md)
 
 At 350 K the 33.14 g thin-film heat-pipe module predicts 58.69× specific heat rejection and 1.166× total power in deep space. Nominal gains span 56.03–61.50× in W/kg. Reducing initial emittance by 0.05 brings the aged sunlit case down to 48.96×. The coating, thermal contacts and equal-mass array integration remain unverified.
+
+## Return-flow dissipation and pump heat
+
+The [demo](https://vaderchen.github.io/BioRad/#demo) now includes a fixed-flow pump sensitivity calculation. [Paper §4.2](https://vaderchen.github.io/BioRad/#paper) and the [heat balance](research/RIBS.md) distinguish internal dissipation from electrical input. A passive tapered module predicts a minimum 104.00× specific gain across four nominal environments. Lowering emittance by 0.05 reduces this to 91.68×. A single module rejects 1.51× the reference watts in deep space. Equal-mass array integration remains unverified.
