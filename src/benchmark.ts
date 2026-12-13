@@ -1,3 +1,4 @@
+import { milestones } from "./milestones";
 import { metals } from "./materials";
 // Two opposing, unit-width cantilevers on a common isothermal rail.
 // SI throughout. Optical and mechanical cases are study inputs.
@@ -137,7 +138,8 @@ export function study(index: number, n = 96, metal = 0) {
 		h = S.width,
 		d = 0.007;
 	const ceiling = 2 * (w * h + d * (w + h)) * S.sigma * S.source ** 4;
-	const target = 200 * base.specific;
+	const stages = milestones(base.specific, ceiling);
+	const { target } = stages[0];
 	return {
 		spec: S,
 		env,
@@ -150,6 +152,7 @@ export function study(index: number, n = 96, metal = 0) {
 		equalRatio: equal.watts / base.watts,
 		ceiling,
 		upperRatio: ceiling / (railMass * base.specific),
+		stages,
 		target,
 		maxMass: ceiling / target,
 	};

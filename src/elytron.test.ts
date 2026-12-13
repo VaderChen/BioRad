@@ -22,7 +22,12 @@ test("contact loss, thermal bound, mesh convergence, energy and structural scree
 	const nominal = simulate({ ...defaults, form: 8, temp: 350 });
 	expect(nominal.screen?.ok).toBe(true);
 	const baseline = study(0);
-	expect(baseline.target).toBeCloseTo(200 * baseline.base.specific);
+	expect(baseline.target).toBeCloseTo(50 * baseline.base.specific);
+	expect(baseline.stages.map((s) => s.gain)).toEqual([50, 100, 150, 200]);
+	for (const x of baseline.stages) {
+		expect(x.target).toBeCloseTo(x.gain * baseline.base.specific, 8);
+		expect(x.target * x.maxMass).toBeCloseTo(baseline.ceiling, 8);
+	}
 	for (const env of cases) {
 		const r = evaluate(wing, env, 768);
 		expect(r.ok).toBe(true);

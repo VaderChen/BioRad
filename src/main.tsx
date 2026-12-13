@@ -1,3 +1,4 @@
+import { Paper, paperLabel } from "./Paper";
 import { forms, catalog, groups } from "./botany";
 import { Future, archive, type Reserved } from "./Future";
 import { Fibers } from "./Fibers";
@@ -10,6 +11,7 @@ import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
 	Globe,
+	FileText,
 	BookOpen,
 	Download,
 	SlidersHorizontal,
@@ -37,6 +39,7 @@ import {
 import { View } from "./view";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
+import "./paper.css";
 
 type Result = ReturnType<typeof simulate>;
 function App() {
@@ -52,9 +55,14 @@ function App() {
 		[results, save] = useState<Result[]>([]),
 		[busy, run] = useState(true),
 		[error, fail] = useState(false);
-	const [math, showMath] = useState(location.hash === "#math");
+	const [page, setPage] = useState(location.hash);
+	const math = page === "#math",
+		paper = page === "#paper";
 	useEffect(() => {
-		const sync = () => showMath(location.hash === "#math");
+		const sync = () => {
+			setPage(location.hash);
+			window.scrollTo(0, 0);
+		};
 		window.addEventListener("hashchange", sync);
 		return () => window.removeEventListener("hashchange", sync);
 	}, []);
@@ -184,8 +192,8 @@ function App() {
 					</strong>
 					<div className="tabs">
 						<a
-							className={!math ? "active" : ""}
-							aria-current={!math ? "page" : undefined}
+							className={!math && !paper ? "active" : ""}
+							aria-current={!math && !paper ? "page" : undefined}
 							href="#demo"
 						>
 							<Box />
@@ -198,6 +206,14 @@ function App() {
 						>
 							<BookOpen />
 							{tabs[i][1]}
+						</a>
+						<a
+							href="#paper"
+							className={paper ? "active" : ""}
+							aria-current={paper ? "page" : undefined}
+						>
+							<FileText />
+							{paperLabel[i]}
 						</a>
 					</div>
 					<a
@@ -227,214 +243,218 @@ function App() {
 					</div>
 				</nav>
 			</header>
-			<main id="sim">
-				<div className="intro">
-					<div>
-						<h1>{math ? tabs[i][1] : t[2]}</h1>
-						<p>{math ? tabs[i][2] : t[33]}</p>
+			{paper ? (
+				<Paper lang={i} />
+			) : (
+				<main id="sim">
+					<div className="intro">
+						<div>
+							<h1>{math ? tabs[i][1] : t[2]}</h1>
+							<p>{math ? tabs[i][2] : t[33]}</p>
+						</div>
+						<button type="button" disabled={!r} onClick={download}>
+							<Download />
+							{t[15]}
+						</button>
 					</div>
-					<button type="button" disabled={!r} onClick={download}>
-						<Download />
-						{t[15]}
-					</button>
-				</div>
-				{math ? (
-					<Derivation fibers={fibers} p={p} t={t} lang={i} result={r} />
-				) : (
-					<>
-						<div className="workspace">
-							<View p={p} t={t} />
-							<aside>
-								<h2>
-									<SlidersHorizontal />
-									{t[3]}
+					{math ? (
+						<Derivation fibers={fibers} p={p} t={t} lang={i} result={r} />
+					) : (
+						<>
+							<div className="workspace">
+								<View p={p} t={t} />
+								<aside>
+									<h2>
+										<SlidersHorizontal />
+										{t[3]}
+										<button
+											type="button"
+											title={t[23]}
+											onClick={() => {
+												setFibers(fiberDefaults);
+												change(defaults);
+											}}
+										>
+											<RotateCcw />
+										</button>
+									</h2>
+									<label>
+										{t[37]}
+										<select
+											id="geometry"
+											value={p.tree ? forms[p.form] : "panel"}
+											onChange={(e) => {
+												const index = forms.indexOf(e.target.value);
+												change({
+													tree: index >= 0,
+													form: index >= 0 ? index : p.form,
+												});
+											}}
+										>
+											{groups.map((group, g) => (
+												<optgroup key={group[0]} label={group[i]}>
+													{catalog
+														.filter((item) => item.group === g)
+														.map((item) => (
+															<option key={item.key} value={item.key}>
+																{words[i][item.label]}
+															</option>
+														))}
+												</optgroup>
+											))}
+										</select>
+									</label>
+									{wing ? (
+										<>
+											{slider("bays", 61, 40, 250)}
+											{slider("rib", 62, 10, 80, "μm")}
+											{slider("depthMM", 63, 2, 6, "mm")}
+											<small>{t[66]}</small>
+										</>
+									) : p.tree ? (
+										<>
+											{p.form === 3 || p.form === 7
+												? slider("depth", 48, 2, 5)
+												: slider(
+														"levels",
+														[6, 43, 45, 0, 56, 58, 57, 0, 0, 70][p.form],
+														3,
+														8,
+													)}
+											{slider(
+												"size",
+												needle ? 55 : p.form === 9 ? 69 : 7,
+												10,
+												20,
+												"cm",
+											)}
+											{p.form === 9
+												? slider("tilt", 64, 16, 50, "°")
+												: p.form === 3
+													? slider("shrink", 49, 63, 72, "%")
+													: needle
+														? slider("needleDiameter", 54, 2, 6, "mm")
+														: p.form === 0
+															? slider("angle", 8, 43, 73, "°")
+															: p.form < 3
+																? slider("inclination", 44, 0, 35, "°")
+																: null}
+										</>
+									) : (
+										<>
+											{slider("width", 9, 20, 200, "cm")}
+											{slider("height", 10, 20, 200, "cm")}
+										</>
+									)}
+									<label>
+										{labels[i][0]}
+										<select
+											id="metal"
+											value={p.metal}
+											onChange={(e) => change({ metal: +e.target.value })}
+										>
+											{metals.map((m, j) => (
+												<option key={m.name} value={j}>
+													{m.name} · {m.k} W/(m·K)
+												</option>
+											))}
+										</select>
+									</label>
+									<label>
+										{t[11]}
+										<select
+											value={p.material}
+											onChange={(e) => change({ material: +e.target.value })}
+										>
+											{coatings.map((v, j) => (
+												<option key={v} value={j}>
+													{t[30 + j]}　ε = {v.toFixed(2)}
+												</option>
+											))}
+										</select>
+									</label>
+									{slider("temp", 12, 200, 600, "K")}
 									<button
 										type="button"
-										title={t[23]}
+										className="run"
+										disabled={busy}
 										onClick={() => {
-											setFibers(fiberDefaults);
-											change(defaults);
+											fail(false);
+											run(true);
 										}}
 									>
-										<RotateCcw />
+										<Play fill="currentColor" />
+										{busy ? t[14] : t[13]}
+									</button>
+								</aside>
+							</div>
+							<section className="results" aria-live="polite">
+								<h2>
+									<Activity />
+									{t[34]}
+									<button
+										type="button"
+										onClick={() => dialog.current?.showModal()}
+									>
+										<Info />
+										{t[21]}
 									</button>
 								</h2>
-								<label>
-									{t[37]}
-									<select
-										id="geometry"
-										value={p.tree ? forms[p.form] : "panel"}
-										onChange={(e) => {
-											const index = forms.indexOf(e.target.value);
-											change({
-												tree: index >= 0,
-												form: index >= 0 ? index : p.form,
-											});
-										}}
-									>
-										{groups.map((group, g) => (
-											<optgroup key={group[0]} label={group[i]}>
-												{catalog
-													.filter((item) => item.group === g)
-													.map((item) => (
-														<option key={item.key} value={item.key}>
-															{words[i][item.label]}
-														</option>
-													))}
-											</optgroup>
-										))}
-									</select>
-								</label>
-								{wing ? (
-									<>
-										{slider("bays", 61, 40, 250)}
-										{slider("rib", 62, 10, 80, "μm")}
-										{slider("depthMM", 63, 2, 6, "mm")}
-										<small>{t[66]}</small>
-									</>
-								) : p.tree ? (
-									<>
-										{p.form === 3 || p.form === 7
-											? slider("depth", 48, 2, 5)
-											: slider(
-													"levels",
-													[6, 43, 45, 0, 56, 58, 57, 0, 0, 70][p.form],
-													3,
-													8,
-												)}
-										{slider(
-											"size",
-											needle ? 55 : p.form === 9 ? 69 : 7,
-											10,
-											20,
-											"cm",
-										)}
-										{p.form === 9
-											? slider("tilt", 64, 16, 50, "°")
-											: p.form === 3
-												? slider("shrink", 49, 63, 72, "%")
-												: needle
-													? slider("needleDiameter", 54, 2, 6, "mm")
-													: p.form === 0
-														? slider("angle", 8, 43, 73, "°")
-														: p.form < 3
-															? slider("inclination", 44, 0, 35, "°")
-															: null}
-									</>
-								) : (
-									<>
-										{slider("width", 9, 20, 200, "cm")}
-										{slider("height", 10, 20, 200, "cm")}
-									</>
-								)}
-								<label>
-									{labels[i][0]}
-									<select
-										id="metal"
-										value={p.metal}
-										onChange={(e) => change({ metal: +e.target.value })}
-									>
-										{metals.map((m, j) => (
-											<option key={m.name} value={j}>
-												{m.name} · {m.k} W/(m·K)
-											</option>
-										))}
-									</select>
-								</label>
-								<label>
-									{t[11]}
-									<select
-										value={p.material}
-										onChange={(e) => change({ material: +e.target.value })}
-									>
-										{coatings.map((v, j) => (
-											<option key={v} value={j}>
-												{t[30 + j]}　ε = {v.toFixed(2)}
-											</option>
-										))}
-									</select>
-								</label>
-								{slider("temp", 12, 200, 600, "K")}
-								<button
-									type="button"
-									className="run"
-									disabled={busy}
-									onClick={() => {
-										fail(false);
-										run(true);
-									}}
-								>
-									<Play fill="currentColor" />
-									{busy ? t[14] : t[13]}
-								</button>
-							</aside>
-						</div>
-						<section className="results" aria-live="polite">
-							<h2>
-								<Activity />
-								{t[34]}
-								<button
-									type="button"
-									onClick={() => dialog.current?.showModal()}
-								>
-									<Info />
-									{t[21]}
-								</button>
-							</h2>
-							{error && t[35]}
-							<div className="metrics">
-								{[Sun, Eye, Scan, Layers].map((Icon, j) => (
-									<div key={t[17 + j]}>
-										<Icon />
-										{t[17 + j]}
-										<b>
-											{r
-												? [r.power, r.visibility * 100, r.effective, r.area][
-														j
-													].toFixed(j < 2 ? 1 : 3)
-												: "—"}{" "}
-											<small>{["W", "%", "m²", "m²"][j]}</small>
-										</b>
-									</div>
-								))}
-							</div>
-							{wing && r?.screen && (
-								<p>
-									{t[65]} · {r.screen.ok ? t[67] : t[68]} ·{" "}
-									{(r.screen.usage * 100).toFixed(1)}%
-								</p>
-							)}
-							{r && <MaterialResults lang={i} p={p} r={r} />}
-							{r && (
-								<details>
-									<summary>
-										{t[22]} · {t[4]} / {t[5]}
-									</summary>
-									{results.map((v, j) => (
-										<p key={j === 0 ? "a" : "b"}>
-											{t[p.tree === (j === 0) ? 4 : 5]} · {v.power.toFixed(2)} W
-											· {v.area.toFixed(3)} m² · {(v.power / v.area).toFixed(2)}{" "}
-											W/m²
-										</p>
+								{error && t[35]}
+								<div className="metrics">
+									{[Sun, Eye, Scan, Layers].map((Icon, j) => (
+										<div key={t[17 + j]}>
+											<Icon />
+											{t[17 + j]}
+											<b>
+												{r
+													? [r.power, r.visibility * 100, r.effective, r.area][
+															j
+														].toFixed(j < 2 ? 1 : 3)
+													: "—"}{" "}
+												<small>{["W", "%", "m²", "m²"][j]}</small>
+											</b>
+										</div>
 									))}
-									{t[25]}
-								</details>
+								</div>
+								{wing && r?.screen && (
+									<p>
+										{t[65]} · {r.screen.ok ? t[67] : t[68]} ·{" "}
+										{(r.screen.usage * 100).toFixed(1)}%
+									</p>
+								)}
+								{r && <MaterialResults lang={i} p={p} r={r} />}
+								{r && (
+									<details>
+										<summary>
+											{t[22]} · {t[4]} / {t[5]}
+										</summary>
+										{results.map((v, j) => (
+											<p key={j === 0 ? "a" : "b"}>
+												{t[p.tree === (j === 0) ? 4 : 5]} · {v.power.toFixed(2)}{" "}
+												W · {v.area.toFixed(3)} m² ·{" "}
+												{(v.power / v.area).toFixed(2)} W/m²
+											</p>
+										))}
+										{t[25]}
+									</details>
+								)}
+							</section>
+							{p.tree && !wing && !needle && (
+								<Fibers
+									lang={i}
+									p={p}
+									config={fibers}
+									onChange={setFibers}
+									mass={r?.network.mass}
+								/>
 							)}
-						</section>
-						{p.tree && !wing && !needle && (
-							<Fibers
-								lang={i}
-								p={p}
-								config={fibers}
-								onChange={setFibers}
-								mass={r?.network.mass}
-							/>
-						)}
-						<Study lang={i} metal={p.metal} key={p.metal} />
-						<Future lang={i} values={future} set={store} />
-					</>
-				)}
-			</main>
+							<Study lang={i} metal={p.metal} key={p.metal} />
+							<Future lang={i} values={future} set={store} />
+						</>
+					)}
+				</main>
+			)}
 			<dialog ref={dialog}>
 				<h2>
 					{t[24]}

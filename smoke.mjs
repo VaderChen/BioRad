@@ -166,6 +166,43 @@ try {
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	);
+	await page.locator('a[href="#paper"]').click();
+	await page.reload();
+	for (const [lang, title] of [
+		["zh-Hant", "論述"],
+		["ja", "論文"],
+		["ko", "논문"],
+		["en", "Paper"],
+	]) {
+		await page.locator("nav select").selectOption(lang);
+		assert.equal(await page.locator("nav .active").innerText(), title);
+		assert.equal(await page.locator(".paper table").count(), 4);
+		assert.equal(await page.locator(".paper .equation").count(), 11);
+		assert.match(await page.locator(".paper table").last().innerText(), /200×/);
+		assert.equal(await page.locator(".paper li a").count(), 9);
+		assert.match(
+			await page.locator(".paper table").nth(2).innerText(),
+			/58.69/,
+		);
+		assert(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		);
+		if (!process.env.CI && lang === "zh-Hant")
+			await page.screenshot({ path: "/tmp/biorad-paper.png" });
+	}
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.emulateMedia({ media: "print" });
+	assert(await page.locator("header").isHidden());
+	const pdf = await page.pdf({
+		format: "A4",
+		margin: { top: "15mm", bottom: "15mm", left: "16mm", right: "16mm" },
+	});
+	assert(pdf.length > 10000);
+	await page.emulateMedia({ media: "screen" });
+	await page.locator('a[href="#demo"]').click();
+	await ready();
 	assert.deepEqual(errors, []);
 	console.log("Smoke OK", page.url());
 } finally {

@@ -3,10 +3,10 @@ import { useState, useEffect } from "react";
 import { Scale, Download } from "lucide-react";
 import type { study } from "./benchmark";
 const labels = [
-	"Mass benchmark|Deep space|Eclipse|Sunlit orbit|Aged coating|Uniform fin|Leaf taper|Equal mass|Specific power gain|Equal mass gain|200× target|Upper bound|A separate 350 K study of two fins on one rail. Includes metal, rail and coating mass. Steady conduction and radiation with a 6 g bending screen. Scenario inputs are illustrative.|Root → tip|Bending|Deflection|Methods|Computing…|Download|Target outside this envelope|Temperature along the fin",
-	"質量基準測試|深空|地影|軌道日照|塗層劣化|等厚鰭片|仿葉漸薄|等質量漸薄|比散熱功率倍數|等質量功率倍數|200 倍目標|理論上限|獨立的 350 K 雙鰭片試算，質量含金屬、導熱座與塗層。求解穩態導熱與輻射，另以 6 g 檢查彎曲。環境為假設情境。|根部 → 末端|彎曲應力|撓度|計算方法|計算中…|下載|此配置的理論上限低於目標|沿鰭片的溫度",
-	"質量比較|深宇宙|食|日照|塗膜劣化|等厚フィン|葉型テーパー|同質量|比放熱量の倍率|同質量の倍率|200倍の目標|理論上限|独立した350 Kの二枚フィン計算。金属、支持部、塗膜の質量を含みます。定常伝導・放射と6 gの曲げを計算。環境は仮定値です。|根元 → 先端|曲げ応力|たわみ|計算方法|計算中…|保存|目標はこの条件の上限を超えます|フィン温度分布",
-	"질량 비교|심우주|지구 그림자|일조 궤도|코팅 열화|균일 핀|잎형 테이퍼|동일 질량|비방열량 배율|동일 질량 배율|200배 목표|이론적 상한|별도의 350 K 이중 핀 계산입니다. 금속, 레일 및 코팅 질량을 포함합니다. 정상 전도 및 복사와 6 g 굽힘을 계산합니다. 환경은 가정값입니다.|뿌리 → 끝|굽힘 응력|처짐|계산 방법|계산 중…|저장|목표가 이 조건의 상한을 초과합니다|핀 온도 분포",
+	"Mass benchmark|Deep space|Eclipse|Sunlit orbit|Aged coating|Uniform fin|Leaf taper|Equal mass|Specific power gain|Equal mass gain|50× target|Upper bound|A separate 350 K study of two fins on one rail. Includes metal, rail and coating mass. Steady conduction and radiation with a 6 g bending screen. Scenario inputs are illustrative.|Root → tip|Bending|Deflection|Methods|Computing…|Download|Target outside this envelope|Temperature along the fin",
+	"質量基準測試|深空|地影|軌道日照|塗層劣化|等厚鰭片|仿葉漸薄|等質量漸薄|比散熱功率倍數|等質量功率倍數|50 倍目標|理論上限|獨立的 350 K 雙鰭片試算，質量含金屬、導熱座與塗層。求解穩態導熱與輻射，另以 6 g 檢查彎曲。環境為假設情境。|根部 → 末端|彎曲應力|撓度|計算方法|計算中…|下載|此配置的理論上限低於目標|沿鰭片的溫度",
+	"質量比較|深宇宙|食|日照|塗膜劣化|等厚フィン|葉型テーパー|同質量|比放熱量の倍率|同質量の倍率|50倍の目標|理論上限|独立した350 Kの二枚フィン計算。金属、支持部、塗膜の質量を含みます。定常伝導・放射と6 gの曲げを計算。環境は仮定値です。|根元 → 先端|曲げ応力|たわみ|計算方法|計算中…|保存|目標はこの条件の上限を超えます|フィン温度分布",
+	"질량 비교|심우주|지구 그림자|일조 궤도|코팅 열화|균일 핀|잎형 테이퍼|동일 질량|비방열량 배율|동일 질량 배율|50배 목표|이론적 상한|별도의 350 K 이중 핀 계산입니다. 금속, 레일 및 코팅 질량을 포함합니다. 정상 전도 및 복사와 6 g 굽힘을 계산합니다. 환경은 가정값입니다.|뿌리 → 끝|굽힘 응력|처짐|계산 방법|계산 중…|저장|목표가 이 조건의 상한을 초과합니다|핀 온도 분포",
 ].map((s) => s.split("|"));
 export function Study({ lang, metal }: { lang: number; metal: number }) {
 	const l = labels[lang];
@@ -140,12 +140,31 @@ export function Study({ lang, metal }: { lang: number; metal: number }) {
 						· {(result.comparison.specific / result.base.specific).toFixed(3)}×
 						W/kg · 6 g {result.comparison.ok ? "✓" : "⚠"}
 					</p>
-					{result.upperRatio < 200 && (
+					{result.upperRatio < 50 && (
 						<p>
 							{l[19]} · {result.ceiling.toFixed(1)} W · ≤{" "}
 							{(result.maxMass * 1000).toFixed(2)} g
 						</p>
 					)}
+					<details>
+						<summary>
+							{
+								[
+									"Performance targets",
+									"分階段目標",
+									"段階別目標",
+									"단계별 목표",
+								][lang]
+							}{" "}
+							· 50 / 100 / 150 / 200×
+						</summary>
+						{result.stages.map((x) => (
+							<p key={x.gain}>
+								{x.gain}× · {x.target.toFixed(1)} W/kg · ≤{" "}
+								{(1000 * x.maxMass).toFixed(2)} g
+							</p>
+						))}
+					</details>
 					<div className="links">
 						<a href="https://github.com/VaderChen/BioRad/blob/main/BENCHMARK.md">
 							{l[16]} ↗
