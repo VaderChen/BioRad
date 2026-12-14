@@ -1,3 +1,6 @@
+import { Furl } from "./Furl";
+import { Artery } from "./Artery";
+import { Selective } from "./Selective";
 import { Colony } from "./Colony";
 import { Frond } from "./Frond";
 import { Bifacial } from "./Bifacial";
@@ -937,6 +940,9 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 				<Bifacial lang={lang} />
 				<Frond lang={lang} />
 				<Colony lang={lang} />
+				<Selective lang={lang} />
+				<Artery lang={lang} />
+				<Furl lang={lang} />
 				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
 				<Eq n={19}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
 				<p>

@@ -10,6 +10,12 @@ Choose a tree or panel, select a metal and a surface finish, then run the model.
 
 ## Primary comparison at 70 °C
 
+[Stowage and wick study](research/FURL.md) · Section 4.14 evaluates 80,000 inputs. A hypothetical 96-panel D design weighs 1.63386 kg and delivers at least 9.402×, 6.314× and 2.522× the net power of matched 100, 50 and 10 μm straight-tube controls across 32 cases. The 10× goal remains open against these controls. A uniform-wall variant saves another 4.92 g. Stowage of the headers, launch vibration and manufacturability remain unverified.
+
+The [return tube study](research/ARTERY.md) compares 144,000 designs under a 1.6406 kg system limit at a 70 °C root. Across 32 cases, the best single-tube design with hypothetical specification D reaches 10.476× the original 100 μm straight-tube radiator and 8.667× the upgraded straight-tube control. Specification C leads against the upgraded control at 8.709×. With matched 50 and 10 μm straight-tube foils, D falls to 5.821× and 2.326×. Section 4.13 reports both comparisons. No specimen has validated the required material properties.
+
+The [material requirements study](research/SELECTIVE.md) reaches 7.680× with the previous optical and evaporator assumptions. Hypothetical target C reaches 10.167× against the original 100 μm control and 8.385× against a 100 μm control upgraded with the same optical properties and heat transfer coefficient. No single specimen has verified the required properties at this mass. Compare both controls in the demo and Paper §4.12.
+
 The [distributed-root study](research/COLONY.md) models ten local 70 °C sources with 0.16 m² total contact area. At 1.63785 kg the 80-panel array rejects 35.489 kW in deep space and 20.909 kW in sunlight. Its lowest ratio across four environments is 7.573× against the 100 μm reference and 1.00043× against a distributed 2 μm uniform-wall design. Only 2.75 g remain for unmodeled hardware. The demo and Paper §4.11 compare identical 64-panel arrays with one to eight loops.
 
 The [compound frond study](research/FROND.md) predicts 30.213 kW in deep space at 1.6375 kg. Across four environments its minimum net power ratio is 6.529× against the 100 μm reference and 1.032× against a separately optimized 2 μm uniform-wall array. Each arm assumes a shared 3 g deployment unit. Only 3.1 g remain in the mass budget. See the demo and Paper §4.10.

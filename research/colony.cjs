@@ -8,21 +8,25 @@ const { finish } = require("./bifacial.cjs");
 const { sized, options } = require("./frond.cjs");
 const { selected } = require("./frond.json");
 const layouts = new Map();
-function pack(n) {
-	if (!layouts.has(n)) {
-		const rack = sized(n);
-		layouts.set(n, frame(n, rack));
+function pack(n, layer) {
+	const key = n + "/" + layer;
+	if (!layouts.has(key)) {
+		const rack = sized(n, layer);
+		layouts.set(key, frame(n, rack));
 	}
-	return layouts.get(n);
+	return layouts.get(key);
 }
 function layout(t, r, x = {}) {
 	const { copies: k, widths } = t;
 	if (!Number.isInteger(k) || k < 1 || t.station !== -1)
 		throw RangeError("僅支援等量被動迴路");
 	const n = k * 4 * widths.reduce((a, b) => a + b, 0);
-	const rack = pack(n);
-	if (r.part.shift < r.part.strapSag + rack.extension + rack.deflection)
-		r = { ...r, part: part(r.design, rack) };
+	const rack = pack(n, t.layer);
+	if (
+		t.layer !== undefined ||
+		r.part.shift < r.part.strapSag + rack.extension + rack.deflection
+	)
+		r = { ...r, part: part(r.design, rack, t.layer) };
 	const cost =
 		(0.12 +
 			rack.metal +
@@ -84,7 +88,7 @@ function solve(t, mesh = 64, x = {}, r = radiator(t, mesh, x)) {
 		n: z.n * k,
 		total: z.total * k,
 		part: raw.rad.part,
-		rackMass: pack(z.n * k),
+		rackMass: pack(z.n * k, t.layer),
 	};
 }
 function search(steps, uniform = false) {

@@ -5,8 +5,9 @@ const { evaluate } = require("./return-loop.cjs");
 const { sample, shapes } = require("./leaf-array.cjs");
 const { selected } = require("./bifacial.json");
 const frames = new Map();
-function sized(n) {
-	if (frames.has(n)) return frames.get(n);
+function sized(n, layer = rack.layer) {
+	const key = n + "/" + layer;
+	if (frames.has(key)) return frames.get(key);
 	let best;
 	for (let r = 3000; r <= 6000; r += 500)
 		for (let w = 30; w <= 60; w += 2)
@@ -14,6 +15,7 @@ function sized(n) {
 				for (let s = 60; s <= 150; s += 5) {
 					const d = {
 						...rack,
+						layer,
 						radius: r / 1e6,
 						wall: w / 1e6,
 						post: p / 1e6,
@@ -24,7 +26,7 @@ function sized(n) {
 						best = { metal: z.metal, d };
 				}
 	if (!best) throw RangeError("找不到支架");
-	frames.set(n, best.d);
+	frames.set(key, best.d);
 	return best.d;
 }
 function options(t, x = {}) {

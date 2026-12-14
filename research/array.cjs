@@ -434,7 +434,7 @@ function solve(z, i) {
 		};
 	}
 	let lo = 0,
-		hi = 600,
+		hi = cfg.panelCeiling ?? 600,
 		last;
 	for (let j = 0; j < 31; j++) {
 		const w = (lo + hi) / 2,

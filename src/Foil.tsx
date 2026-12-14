@@ -1,3 +1,6 @@
+import { Furl } from "./Furl";
+import { Artery } from "./Artery";
+import { Selective } from "./Selective";
 import { Colony } from "./Colony";
 import { Frond } from "./Frond";
 import { Bifacial } from "./Bifacial";
@@ -315,6 +318,9 @@ export function Foil({ lang }: { lang: number }) {
 			<Bifacial lang={lang} names={names} />
 			<Frond lang={lang} names={names} />
 			<Colony lang={lang} names={names} />
+			<Selective lang={lang} names={names} />
+			<Artery lang={lang} names={names} />
+			<Furl lang={lang} demo />
 			<LoopStudy lang={lang} names={names} />
 			<details id="zone-study">
 				<summary>

@@ -32,6 +32,13 @@ jobs:
       - run: node research/check-frond.cjs
       - run: node research/frond-limit.cjs
       - run: node research/check-colony.cjs
+      - run: node research/colony-limit.cjs
+      - run: node research/check-selective.cjs
+      - run: node research/selective-limit.cjs
+      - run: node research/check-artery.cjs
+      - run: node research/artery-limit.cjs
+      - run: node research/check-furl.cjs
+      - run: node research/check-furl-wall.cjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke

@@ -85,7 +85,7 @@ function frame(n, x = rack) {
 	};
 }
 const support = frame(72);
-function part(p, supportFrame = support) {
+function part(p, supportFrame = support, layer = rack.layer) {
 	const d = structure(p, 1024);
 	if (!d) throw RangeError("無效葉脈截面");
 	const { count, R, root, tip, a, ta } = p;
@@ -124,7 +124,7 @@ function part(p, supportFrame = support) {
 		tension / rack.limit,
 		((B + imposed + local + pressure) * s.safety) / s.yieldStress,
 		((B + imposed) * s.safety) / buckling,
-		(d.sheetSag + sag + shift + 2 * R) / rack.layer,
+		(d.sheetSag + sag + shift + 2 * R) / layer,
 		(rack.limit * s.safety) / (rack.strap * rack.gauge * s.yieldStress),
 		((max(B, deployedB) + pressure) * s.safety) / s.yieldStress,
 		(max(B, deployedB) * s.safety) / buckling,

@@ -22,11 +22,13 @@ function structure(p, n = 24) {
 		tip <= 0 ||
 		2 * R + shoe > 0.007 ||
 		outer * 2 > r ||
-		(r - outer) * Math.sin(pi / paths) < outer ||
+		!Number.isInteger(paths) ||
+		paths < 1 ||
+		(paths > 1 && (r - outer) * Math.sin(pi / paths) < outer) ||
 		phi <= 0 ||
 		phi >= 1 ||
 		ta <= 0 ||
-		wc < 10e-6
+		!(wc >= 4e-6)
 	)
 		return;
 	const m = {

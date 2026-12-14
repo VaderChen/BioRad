@@ -14,6 +14,16 @@ try {
 		viewport: { width: 1380, height: 960 },
 	});
 	page.setDefaultTimeout(12000);
+	if (server) {
+		const origin = new URL(server.resolvedUrls.local[0]).origin;
+		await page
+			.context()
+			.route(/^https?:/, (route) =>
+				new URL(route.request().url()).origin === origin
+					? route.continue()
+					: route.abort(),
+			);
+	}
 	const errors = [];
 	page.on("pageerror", (e) => {
 		console.error(e);
@@ -32,13 +42,67 @@ try {
 	}
 	assert.match(await page.locator(".study").innerText(), /191\.02/);
 	await page.locator("canvas").press("ArrowLeft");
-	await page.screenshot({ path: "dist/../preview.png" });
+	await page.screenshot({ path: "/tmp/biorad-demo-preview.png" });
 	for (const lang of ["ja", "ko", "zh-Hant", "en", "auto"]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("#geometry").count(), 1);
 		const control = page.locator("#foil-gauge");
 		assert.equal(await control.inputValue(), "100");
 		assert.equal(await page.locator("#foil output").innerText(), "5.21×");
+		const furl = page.locator("#furl");
+		await furl.locator("summary").click();
+		await furl.locator("select").first().selectOption("both");
+		for (const [g, v] of [
+			["100", "9.402×"],
+			["50", "6.314×"],
+			["10", "2.522×"],
+		]) {
+			await furl.locator("select").last().selectOption(g);
+			assert.equal(await furl.locator("strong").innerText(), v);
+		}
+		assert.equal(await furl.locator("tbody tr").count(), 4);
+		await furl.locator("select").first().selectOption("bothlight");
+		assert.equal(await furl.locator("strong").innerText(), "2.231×");
+		await furl.locator("summary").click();
+		const artery = page.locator("#artery");
+		await artery.locator("summary").click();
+		for (const [id, n, nom, worst, matched] of [
+			["stock1", 5, "7.861×", "7.572×", "7.837×"],
+			["both1", 5, "10.816×", "10.476×", "8.667×"],
+			["both2", 7, "10.439×", "10.115×", "8.365×"],
+		]) {
+			await artery.locator("select").first().selectOption(id);
+			await artery.locator("select").last().selectOption("7");
+			assert.equal(await artery.locator("svg circle").count(), n);
+			assert.deepEqual(await artery.locator("strong").allInnerTexts(), [
+				nom,
+				worst,
+				matched,
+			]);
+			if (id === "both1")
+				assert.deepEqual(await artery.locator("b").allInnerTexts(), [
+					"5.821×",
+					"2.326×",
+				]);
+			await artery.locator("select").last().selectOption("0");
+			assert.equal(await artery.locator("strong").first().innerText(), worst);
+		}
+		await artery.locator("summary").click();
+		const selective = page.locator("#selective");
+		await selective.locator("summary").click();
+		for (const [k, g, controlGain] of [
+			["stretch", "10.167×", "8.385×"],
+			["both", "10.308×", "8.305×"],
+			["stock", "7.680×", "7.654×"],
+		]) {
+			await selective.locator("select").selectOption(k);
+			assert.deepEqual(await selective.locator("strong").allInnerTexts(), [
+				g,
+				controlGain,
+			]);
+			assert.equal(await selective.locator("tbody tr").count(), 4);
+		}
+		await selective.locator("summary").click();
 		const colony = page.locator("#colony");
 		await colony.locator("summary").click();
 		for (const [k, g, count] of [
@@ -151,7 +215,10 @@ try {
 	await page.locator(".proof input").press("End");
 	await page.waitForSelector(".proof output");
 	assert.match(await page.locator(".proof").innerText(), /137.508/);
-	await page.screenshot({ path: "math-preview.png", fullPage: true });
+	await page.screenshot({
+		path: "/tmp/biorad-math-preview.png",
+		fullPage: true,
+	});
 	await page.locator('a[href="#demo"]').click();
 	for (const name of [
 		"rosette",
@@ -313,7 +380,15 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 14);
+		assert.equal(await page.locator(".paper table").count(), 17);
+		assert.match(
+			await page.locator(".paper table").nth(16).innerText(),
+			/9\.402×[\s\S]*2\.522×[\s\S]*2\.521×/,
+		);
+		assert.match(
+			await page.locator(".paper table").nth(15).innerText(),
+			/10\.476×[\s\S]*8\.667×/,
+		);
 		assert.match(
 			await page.locator(".paper table").nth(6).innerText(),
 			/4\.649×/,
@@ -336,7 +411,11 @@ try {
 			/5\.830×[\s\S]*5\.643×/,
 		);
 		assert.match(
-			await page.locator(".paper table").last().innerText(),
+			await page.locator(".paper table").nth(14).innerText(),
+			/10\.167×[\s\S]*8\.385×/,
+		);
+		assert.match(
+			await page.locator(".paper table").nth(13).innerText(),
 			/7\.573×[\s\S]*6\.299×/,
 		);
 		assert.match(
