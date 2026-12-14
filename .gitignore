@@ -4,3 +4,7 @@ dist/
 *.bak
 preview.png
 math-preview.png
+
+/public/spine.html
+/research/spine/spine-*-0.json
+/research/spine/paired-*-0.012.json

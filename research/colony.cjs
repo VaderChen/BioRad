@@ -16,12 +16,24 @@ function pack(n, layer) {
 	}
 	return layouts.get(key);
 }
+// 整臂連續製造，左右兩段托架獨立承力，每架仍按原總重上限設計。
+function assembly(n, t) {
+	if (!t.continuous) return pack(n, t.layer);
+	const width = t.widths[0];
+	if (!t.widths.every((w) => w === width))
+		throw RangeError("連續葉的各臂長度必須一致");
+	const rack = pack(n / width, t.layer);
+	const out = { ...rack };
+	for (const key of ["metal", "cross", "ends", "hangers", "fasteners"])
+		out[key] *= width;
+	return out;
+}
 function layout(t, r, x = {}) {
 	const { copies: k, widths } = t;
 	if (!Number.isInteger(k) || k < 1 || t.station !== -1)
 		throw RangeError("僅支援等量被動迴路");
 	const n = k * 4 * widths.reduce((a, b) => a + b, 0);
-	const rack = pack(n, t.layer);
+	const rack = assembly(n, t);
 	if (
 		t.layer !== undefined ||
 		r.part.shift < r.part.strapSag + rack.extension + rack.deflection
@@ -43,11 +55,19 @@ function layout(t, r, x = {}) {
 		...x,
 		rowSpeeds: linear(t.leafTip, t.leafBase),
 		trunkSpeeds: linear(t.stemTip, t.stemBase),
+		continuous: t.continuous,
 		hardware: cost,
 		area: config.area / k,
-		rootLength: 1 / k,
+		rootLength: t.spine ? 0.5 + config.rowGap : 1 / k,
+		spine: t.spine,
 		budget: ref.total / k,
 	};
+	if (t.pair) {
+		if (!t.spine || widths[0] !== 2) throw Error("共軸傳動要求雙段直供");
+		const shaft = require("./coupler.cjs").coupler(opts.area / opts.rootLength);
+		if (shaft.utilization > 1) throw Error("共軸扭矩超出預算");
+		opts.armKit = (shaft.mass + shaft.drive) / 2;
+	}
 	const { plate, cover, ribFraction, wickThickness, header } = root(t, opts);
 	return make(r, t, {
 		...opts,
@@ -88,7 +108,7 @@ function solve(t, mesh = 64, x = {}, r = radiator(t, mesh, x)) {
 		n: z.n * k,
 		total: z.total * k,
 		part: raw.rad.part,
-		rackMass: pack(z.n * k, t.layer),
+		rackMass: assembly(z.n * k, t),
 	};
 }
 function search(steps, uniform = false) {

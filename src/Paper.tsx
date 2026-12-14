@@ -1,3 +1,4 @@
+import { SpinePaper } from "./SpinePaper";
 import { Furl } from "./Furl";
 import { Artery } from "./Artery";
 import { Selective } from "./Selective";
@@ -113,7 +114,7 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 		<main className="paper">
 			<article>
 				<div className="imprint">
-					<span>BIORAD　/　BR–04　·　2026-12-14</span>
+					<span>BIORAD　/　BR–05　·　2026-12-14</span>
 					<button type="button" onClick={() => window.print()}>
 						<Printer />
 						{print}
@@ -145,6 +146,14 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 							"固定散熱器根部溫度，比較鋁鰭片與 23.823 g 平行葉脈模組。表二列出被動散熱達平衡時可承受的 GPU 熱負載。",
 							"根元温度を指定してアルミフィンと 23.823 g の平行葉脈型を比較した。表2に受動放熱と釣り合う GPU 熱負荷を示す。",
 							"기저부 온도를 지정해 알루미늄 핀과 23.823 g 평행 잎맥 모듈을 비교했다. 표 2에 수동 방열과 평형을 이루는 GPU 열부하를 제시한다.",
+						)}
+					</p>
+					<p>
+						{l(
+							"At a fixed 70 °C root and 1.640601 kg mass cap, we evaluated 104 panels in 8,192 cases. Minimum net power ratios for C and D reach 10.267× and 10.246× against straight tubes with 100 μm foil, falling to 2.746× and 2.750× against 10 μm foil.",
+							"另固定根溫 70 °C、質量上限 1.640601 kg，對 104 片陣列驗算 8,192 組工況。C、D 相對 100 μm 箔直管陣列的最低淨功率比分別為 10.267、10.246 倍。對照箔減至 10 μm 時降為 2.746、2.750 倍。",
+							"根元70 °C、質量上限1.640601 kgで104枚の配列を8,192条件で評価した。C、Dの最小正味出力比は100 μm箔の直管型に対して10.267倍、10.246倍、10 μm箔に対して2.746倍、2.750倍となった。",
+							"기저부 70 °C와 질량 상한 1.640601 kg에서 패널 104개를 8,192가지 조건으로 평가했다. C와 D의 최소 순출력비는 100 μm 포일 직관 대비 10.267배와 10.246배, 10 μm 대비 2.746배와 2.750배였다.",
 						)}
 					</p>
 					<p>
@@ -943,14 +952,23 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 				<Selective lang={lang} />
 				<Artery lang={lang} />
 				<Furl lang={lang} />
+				<SpinePaper lang={lang} />
 				<h2>5　{l("Conclusion", "結論", "結論", "결론")}</h2>
-				<Eq n={19}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
 				<p>
 					{l(
-						"A warmer root increases modeled rejection across all four cases. Equilibrium requires matching the load in Eq. 19. Specific gain alone cannot establish equal-mass system performance.",
-						"四種環境的模型均顯示提高根溫可增加散熱量。平衡仍須滿足式（19）的熱負載條件。比功率增益無法單獨證明等總質量系統的效能。",
-						"全条件で根元温度とともに放熱量が増加した。平衡には式（19）が必要で、比出力だけでは同質量システムの性能は示せない。",
-						"모든 조건에서 기저 온도가 높아지면 방열량이 증가했다. 평형은 식 (19)을 만족해야 하며 비출력만으로 동일 질량 시스템의 성능을 입증할 수 없다.",
+						"Only the 100 μm comparison clears tenfold in all sampled cases. Panel count and deployment mass also affect the gain. The controls were not reoptimized for the new header. The assumed films, drive and seals require hardware tests.",
+						"只有 100 μm 對照在全部取樣條件下達到十倍。片數與展開機構質量也影響增益，直管對照尚未依新集管重新最佳化。光學膜、驅動器及密封仍需實測。",
+						"全試行で10倍に達したのは100 μmとの比較のみである。枚数と展開機構の質量も影響し、直管型は新しい集合管に合わせて再最適化していない。光学膜、駆動器、シールは実測が必要である。",
+						"모든 표본에서 10배를 넘은 것은 100 μm 대조군뿐이다. 패널 수와 전개 질량도 영향을 미치며 직관형은 새 집합관에 맞춰 재최적화하지 않았다. 광학막과 구동기, 밀봉은 실험이 필요하다.",
+					)}
+				</p>
+				<Eq n={22}>Q(GPU) + Pₑ + Qₐᵦₛ = Q(esc)　　T(GPU) = Tᵣ + Q(GPU) Rθ</Eq>
+				<p>
+					{l(
+						"A warmer root increases modeled rejection across all four cases. Equilibrium requires matching the load in Eq. 22. Specific gain alone cannot establish equal-mass system performance.",
+						"四種環境的模型均顯示提高根溫可增加散熱量。平衡仍須滿足式（22）的熱負載條件。比功率增益無法單獨證明等總質量系統的效能。",
+						"全条件で根元温度とともに放熱量が増加した。平衡には式（22）が必要で、比出力だけでは同質量システムの性能は示せない。",
+						"모든 조건에서 기저 온도가 높아지면 방열량이 증가했다. 평형은 식 (22)을 만족해야 하며 비출력만으로 동일 질량 시스템의 성능을 입증할 수 없다.",
 					)}
 				</p>
 				<h2>
@@ -971,6 +989,9 @@ export function Paper({ lang, source }: { source: number; lang: number }) {
 				</p>
 				<div className="sources">
 					{[
+						"SPINE.md",
+						"spine/spine.csv",
+						"spine/audit.cjs",
 						"LEAF.md",
 						"leaf.json",
 						"leaf-array.cjs",

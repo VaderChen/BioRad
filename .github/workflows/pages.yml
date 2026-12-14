@@ -39,6 +39,8 @@ jobs:
       - run: node research/artery-limit.cjs
       - run: node research/check-furl.cjs
       - run: node research/check-furl-wall.cjs
+      - run: node research/spine/audit.cjs
+      - run: node research/spine/limit.cjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke

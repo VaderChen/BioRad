@@ -13,7 +13,7 @@ function root(t, extra = {}) {
 				pitch *
 				Math.sqrt((0.75 * config.pressure * s.safety) / (0.9 * s.yieldStress)),
 		) / 1e6;
-	const ribFraction = 40e-6 / pitch;
+	const ribFraction = (t.rib ?? 40e-6) / pitch;
 	const cfg = {
 		...config,
 		budget: ref.total,
@@ -28,12 +28,18 @@ function root(t, extra = {}) {
 	const span = cfg.area / (2 * zones * length);
 	const pipes = [true, false].map((v) => [
 		line(n / (4 * zones), length / 2, v, v ? hv : hl, cfg),
-		line(n / (2 * zones), 0.08, v, v ? hv : hl, cfg),
+		...(cfg.spine ? [] : [line(n / (2 * zones), 0.08, v, v ? hv : hl, cfg)]),
 	]);
 	const mass = { ports: zones * 4 * 0.0004, headerMetal: 0, headerCharge: 0 };
 	let usage = (cfg.pressure * s.safety) / (ribFraction * s.yieldStress);
+	if (t.rib) {
+		const critical =
+			(0.2 * Math.PI ** 2 * s.E * (t.rib / cfg.chamber) ** 2) / 12;
+		usage = Math.max(usage, (s.safety * 102000) / (ribFraction * critical));
+	}
 	for (const [a, b] of pipes) {
 		for (const p of [a, b]) {
+			if (!p) continue;
 			const length = p.length * zones * (p === a ? 4 : 2);
 			mass.headerMetal += length * p.metal;
 			mass.headerCharge += length * p.charge;
@@ -45,9 +51,9 @@ function root(t, extra = {}) {
 		const v = pipes[0].map((p) => pipeDrop(p, rate, gas, c));
 		const l = pipes[1].map((p) => pipeDrop(p, rate, hot, c));
 		return {
-			speed: Math.max(v[0].v, v[1].v),
-			vapor: v[0].dp + v[1].dp,
-			liquid: l[0].dp + l[1].dp,
+			speed: Math.max(...v.map((x) => x.v)),
+			vapor: v[0].dp + (v[1]?.dp ?? 0),
+			liquid: l[0].dp + (l[1]?.dp ?? 0),
 		};
 	}
 	return {

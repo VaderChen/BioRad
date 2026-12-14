@@ -164,7 +164,7 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 		...(cfg.armKit ? { armKits: 4 * rows * cfg.armKit } : {}),
 		panels: n * rad.part.mass,
 		deploy: n * cfg.deployment,
-		joints: n * cfg.joint,
+		joints: (cfg.continuous ? 4 * rows : n) * cfg.joint,
 		harness: n * cfg.harness,
 		hardware: cfg.hardware,
 		evaporator:
@@ -267,7 +267,11 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 	const leaves = widths.map((w, row) =>
 		branch(
 			Array.from({ length: w * cuts }, (_, i) => {
-				const point = cfg.armKit && (i + 1) % cuts === 0 ? cfg.joint : 0;
+				const point =
+					cfg.armKit &&
+					(cfg.continuous ? i + 1 === w * cuts : (i + 1) % cuts === 0)
+						? cfg.joint
+						: 0;
 				return {
 					load: (per - (cfg.armKit ? cfg.joint : 0)) / cuts + point,
 					point,
@@ -280,17 +284,21 @@ function layout(rad, rows, cols, v, l, cfg = settings) {
 			row,
 		),
 	);
-	const trunk = branch(
-		leaves.map((leaf, j) => ({
-			load:
-				2 * (leaf.carried + (cfg.armKit ?? 0)) +
-				(cfg.assist?.row === j ? cfg.assist.kg : 0),
-			number: 2 * widths[j],
-		})),
-		2,
-		0.5 + cfg.rowGap,
-		true,
-	);
+	if (cfg.spine && (rows !== 1 || cfg.header?.zones !== 1 || cfg.assist))
+		throw RangeError("直供主脈限四臂單區被動迴路");
+	const trunk = cfg.spine
+		? { pipes: [], deflection: 0 }
+		: branch(
+				leaves.map((leaf, j) => ({
+					load:
+						2 * (leaf.carried + (cfg.armKit ?? 0)) +
+						(cfg.assist?.row === j ? cfg.assist.kg : 0),
+					number: 2 * widths[j],
+				})),
+				2,
+				0.5 + cfg.rowGap,
+				true,
+			);
 	const sag = trunk.deflection + max(...leaves.map((leaf) => leaf.deflection));
 	usage = max(usage, sag / s.maxSag);
 	const total = Object.values(mass).reduce((a, b) => a + b, 0);

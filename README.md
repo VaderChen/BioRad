@@ -10,6 +10,10 @@ Choose a tree or panel, select a metal and a surface finish, then run the model.
 
 ## Primary comparison at 70 °C
 
+[Paper §§4.15–4.16](https://vaderchen.github.io/BioRad/#paper) · [Interactive results](https://vaderchen.github.io/BioRad/spine.html) · [Methods](research/SPINE.md) · [8,192 cases](research/spine/spine.csv)
+
+At a 70 °C root and a 1.640601 kg mass cap, the 104-panel C and D arrays reach minimum simulated net power ratios of 10.267× and 10.246× against straight tubes with 100 μm foil. Against 10 μm foil the ratios fall to 2.746× and 2.750×. Coatings and deployment hardware still require experimental validation.
+
 [Stowage and wick study](research/FURL.md) · Section 4.14 evaluates 80,000 inputs. A hypothetical 96-panel D design weighs 1.63386 kg and delivers at least 9.402×, 6.314× and 2.522× the net power of matched 100, 50 and 10 μm straight-tube controls across 32 cases. The 10× goal remains open against these controls. A uniform-wall variant saves another 4.92 g. Stowage of the headers, launch vibration and manufacturability remain unverified.
 
 The [return tube study](research/ARTERY.md) compares 144,000 designs under a 1.6406 kg system limit at a 70 °C root. Across 32 cases, the best single-tube design with hypothetical specification D reaches 10.476× the original 100 μm straight-tube radiator and 8.667× the upgraded straight-tube control. Specification C leads against the upgraded control at 8.709×. With matched 50 and 10 μm straight-tube foils, D falls to 5.821× and 2.326×. Section 4.13 reports both comparisons. No specimen has validated the required material properties.

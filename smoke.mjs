@@ -9,10 +9,11 @@ const browser = await chromium.launch({
 	args: ["--enable-unsafe-swiftshader"],
 });
 try {
-	const page = await browser.newPage({
+	const context = await browser.newContext({
 		locale: "en-US",
 		viewport: { width: 1380, height: 960 },
 	});
+	const page = await context.newPage();
 	page.setDefaultTimeout(12000);
 	if (server) {
 		const origin = new URL(server.resolvedUrls.local[0]).origin;
@@ -370,6 +371,38 @@ try {
 	await flow.locator("select").selectOption("3");
 	await pump.uncheck();
 	assert.match(await flow.innerText(), /102\.072/);
+	const spine = await page.context().newPage();
+	spine.on("pageerror", (e) => errors.push(e));
+	await spine.setViewportSize({ width: 375, height: 800 });
+	await spine.goto(await page.locator("#spine-link").evaluate((a) => a.href));
+	for (const lang of ["auto", "zh-Hant", "ja", "ko", "en"]) {
+		await spine.selectOption("#language", lang);
+		assert.equal(await spine.locator("#plot button").count(), 128);
+		assert.equal(await spine.innerText("#ratio"), "10.267×");
+		assert(
+			await spine.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		);
+	}
+	await spine.selectOption("#foil", "50");
+	assert.equal(await spine.innerText("#ratio"), "6.884×");
+	await spine.selectOption("#foil", "10");
+	assert.equal(await spine.innerText("#ratio"), "2.746×");
+	await spine.selectOption("#spec", "D");
+	await spine.locator("#plot button").first().click();
+	await spine.click("#worst");
+	assert.equal(await spine.innerText("#ratio"), "2.750×");
+	const [spineFile] = await Promise.all([
+		spine.waitForEvent("download"),
+		spine.click("#save"),
+	]);
+	const csv = await (await import("node:fs/promises")).readFile(
+		await spineFile.path(),
+		"utf8",
+	);
+	assert.equal(csv.trim().split("\n").length, 4097);
+	await spine.close();
 	await page.locator('nav a[href="#paper"]').click();
 	await page.reload();
 	for (const [lang, title] of [
@@ -380,7 +413,15 @@ try {
 	]) {
 		await page.locator("nav select").selectOption(lang);
 		assert.equal(await page.locator("nav .active").innerText(), title);
-		assert.equal(await page.locator(".paper table").count(), 17);
+		assert.equal(await page.locator(".paper table").count(), 19);
+		assert.match(
+			await page.locator(".paper table").nth(17).innerText(),
+			/10\.267×[\s\S]*2\.746×/,
+		);
+		assert.match(
+			await page.locator(".paper table").nth(18).innerText(),
+			/18\.480×[\s\S]*4\.940×/,
+		);
 		assert.match(
 			await page.locator(".paper table").nth(16).innerText(),
 			/9\.402×[\s\S]*2\.522×[\s\S]*2\.521×/,
@@ -393,7 +434,7 @@ try {
 			await page.locator(".paper table").nth(6).innerText(),
 			/4\.649×/,
 		);
-		assert.equal(await page.locator(".paper .equation").count(), 19);
+		assert.equal(await page.locator(".paper .equation").count(), 22);
 		assert.match(
 			await page.locator(".paper table").nth(3).innerText(),
 			/10×[\s\S]*20×[\s\S]*50×/,

@@ -3,7 +3,9 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
+		"predev": "node research/spine/viewer.cjs",
 		"dev": "vite",
+		"prebuild": "node research/spine/viewer.cjs",
 		"build": "tsc && vite build --base=/BioRad/",
 		"test": "vitest run",
 		"lint": "biome lint src",

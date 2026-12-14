@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BioRad · 104</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07111a;color:#e6f2f6;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}
+main{max-width:1060px;margin:auto;padding:18px clamp(14px,4vw,46px) 44px}
+nav,.strip,.bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap}nav{border-bottom:1px solid #293b49;padding-bottom:15px}a{color:#7ae7d2;text-decoration:none}a:hover{text-decoration:underline}nav a:first-child{font-size:22px;font-weight:650;letter-spacing:-.5px;margin-right:auto}
+h1{font-size:clamp(25px,4vw,39px);line-height:1.22;letter-spacing:-.03em;margin:26px 0 8px}
+p,label,small{color:#afc4d1}p{margin:6px 0 18px}label{display:grid;gap:6px;font-size:13px;flex:1 1 160px}
+select,button{border:1px solid #364e61;border-radius:7px;padding:10px 12px;color:#e6f2f6;background:#122433;cursor:pointer;font:inherit}
+select{width:100%;min-width:0;font-size:15px}nav select{width:auto;padding:6px 12px}
+button{background:#133b39;border-color:#30776d;color:#90eed8;font-size:14px}
+section{background:#0c1c28;border:1px solid #243c4e;border-radius:14px;padding:clamp(12px,2.4vw,24px);margin:18px 0}
+.strip{align-items:end}.bar{justify-content:space-between;gap:10px}
+#ratio{color:#73e5ce;font-size:34px;font-weight:600;letter-spacing:-.04em}
+#plot{display:grid;gap:4px;margin:14px 0;grid-template-columns:repeat(16,1fr)}
+#plot button{border:0;padding:0;min-height:23px;border-radius:3px;outline-offset:1px}
+#plot button[aria-pressed=true],#plot button:focus-visible{outline:2px solid white}
+#plot button:hover{filter:brightness(1.4)}
+table{border-collapse:collapse;width:100%;text-align:right}td,th{padding:10px 4px;border-bottom:1px solid #263c4b}th{color:#a9c4d3;font-size:13px;font-weight:500}td:first-child,th:first-child{text-align:left}tr.on{background:#113a39;color:#aff7de}#detail{margin-top:14px}#params{color:#b0cbd7;font-size:14px}
+@media(max-width:600px){#plot{grid-template-columns:repeat(8,1fr)}#plot button{min-height:28px}.strip{gap:9px}label{flex-basis:44%}table,th{font-size:12px}td,th{padding:8px 2px}nav{gap:10px}nav a:first-child{font-size:18px}}
+</style>
+<main>
+<nav><a href="./#demo">← BioRad</a><a id="paper" href="./#paper"></a><select id="language" aria-label="Language"><option value="auto">Auto</option><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option><option value="ko">한국어</option></select></nav>
+<h1 id="title"></h1><p id="intro"></p>
+<div class="strip">
+<label><span id="specLabel"></span><select id="spec"><option>C</option><option>D</option></select></label>
+<label><span id="foilLabel"></span><select id="foil"><option value="100">100 μm</option><option value="50">50 μm</option><option value="10">10 μm</option></select></label>
+<label><span id="envLabel"></span><select id="env"></select></label>
+<label><span id="cornerLabel"></span><select id="corner"></select></label>
+</div>
+<section>
+<div class="bar"><div><small id="selected"></small><div id="ratio" aria-live="polite"></div></div><button id="worst"></button></div>
+<div id="plot"></div>
+<div class="bar"><small id="low"></small><small id="legend"></small><small id="high"></small></div>
+<div id="detail"></div><p id="params"></p>
+<table><thead id="head"></thead><tbody id="body"></tbody></table>
+</section>
+<p id="limits"></p><div class="bar"><a href="https://github.com/VaderChen/BioRad/blob/main/research/SPINE.md" id="methods"></a><button id="save">CSV ↓</button></div>
+</main>
+<script>
+const data=/*RESULTS*/;
+const $=id=>document.getElementById(id);
+if(location.protocol==='file:')for(const a of document.querySelectorAll('nav a'))a.href='https://vaderchen.github.io/BioRad/'+a.hash;
+const langs=['en','zh-Hant','ja','ko'];
+const query=new URLSearchParams(location.search).get('lang');
+$('language').value=langs.includes(query)?query:'auto';
+let caseId=0,lang=0;
+const l=(...s)=>s[lang],fmt=x=>x.toFixed(3)+'×';
+function names(){return [l("Deep space","深空","深宇宙","심우주"),l("Eclipse","地影","地球の影","지구 그림자"),l("Sunlit","日照","日照","일조"),l("Aged · sunlit","老化日照","劣化後の日照","열화 후 일조")]}
+function setup(){
+ const auto=navigator.language.slice(0,2);
+ lang=Math.max(0,langs.findIndex(x=>$('language').value==='auto'?x.startsWith(auto):x===$('language').value));
+ document.documentElement.lang=langs[lang];
+ const texts={
+ paper:l('Paper','論述','論文','논문'),title:l('104 panels · Net heat rejection','104 片複葉陣列的淨散熱功率','104枚の複葉配列の正味放熱量','104개 복엽 패널의 순방열량'),
+ intro:l('70 °C root · 52 m² · 1.6406 kg limit. Each tile is a simulated design variation. Select a tile to compare all four environments.','根部 70 °C，展開 52 m²，質量上限 1.6406 kg。每格代表一組參數偏差，選取後可比較四種環境。','根元70 °C、展開面積52 m²、質量上限1.6406 kg。各マスは条件の組み合わせを示す。選択して4環境を比較。','뿌리 70 °C, 전개 면적 52 m², 질량 한도 1.6406 kg. 타일을 선택해 네 환경의 모의 계산을 비교하세요.'),
+ specLabel:l('Surface target','表面規格','表面仕様','표면 사양'),foilLabel:l('Straight-tube foil','直管對照箔厚','直管の箔厚','직관 포일 두께'),envLabel:l('Environment','環境','環境','환경'),cornerLabel:l('Operating point','操作條件','運転条件','운전 조건'),
+ selected:l('Selected power ratio','所選功率比','選択した出力比','선택한 출력비'),legend:l('128 cases · dark to light','128 組偏差，由暗到亮','128条件・暗から明','128개 조건 · 어두운색에서 밝은색'),
+ limits:l('C and D assume unverified coatings and drive performance. The straight tubes share optical and operating conditions. Each design uses its own tubing and support layout. The mass includes a 12 g allowance.','C、D 的塗層及驅動性能仍待實測。直管對照採相同光學與操作設定，各案保留自己的管網與支架。質量含額外 12 g 預留。','C・Dの塗膜と駆動性能は未検証。直管にも同じ光学・運転条件を適用し、配管と支持構造は各設計固有。質量は予備12 gを含む。','C와 D의 코팅 및 구동 성능은 미검증 상태다. 직관에도 동일한 광학 및 운전 조건을 적용하고 배관과 지지대는 설계별로 다르다. 질량에 여유분 12 g을 포함한다.'),
+ methods:l('Methods and source data','研究方法與原始數據','方法とデータ','연구 방법과 데이터')+' ↗'};
+ for(const [k,v] of Object.entries(texts))$(k).textContent=v;
+ for(const [key,labels] of [['env',names()],['corner',data.corners.map((c,j)=>'#'+(j+1)+' · '+(c.shade*100)+'% · '+c.contact/1000+' · '+c.minor)]]){
+ const prior=$(key).value||'0';$(key).replaceChildren(...labels.map((v,j)=>new Option(v,String(j))));$(key).value=prior}
+ $('head').innerHTML='<tr>'+[texts.envLabel,l('Array','複葉','複葉','복엽')+' kW',l('Control','對照','対照','대조')+' kW',l('Ratio','倍率','倍率','배율')].map(x=>'<th>'+x+'</th>').join('')+'</tr>';
+}
+function draw(reset=false){
+ const d=data[$('spec').value],f=$('foil').value,w=d.bounds.worst[f];
+ if(reset){
+ caseId=w.id;
+ const row=d.grid[caseId].grid.flatMap(g=>g.watts.map((q,i)=>({i,j:g.index,r:q/g.controls[f][i]}))).sort((a,b)=>a.r-b.r)[0];
+ $('env').value=row.i;$('corner').value=row.j;
+ }
+ const i=+$('env').value,j=+$('corner').value;
+ const vals=d.grid.map(x=>x.grid[j].watts[i]/x.grid[j].controls[f][i]),lo=Math.min(...vals),hi=Math.max(...vals);
+ $('ratio').textContent=fmt(vals[caseId]);
+ $('worst').textContent=l('Lowest of 4,096','4,096 組最低','4,096条件の最小値','4,096개 중 최저')+' · '+fmt(w.gain)+' ↗';
+ $('low').textContent=fmt(lo);$('high').textContent=fmt(hi);
+ $('plot').replaceChildren(...vals.map((v,k)=>{
+ const b=document.createElement('button');b.title='#'+(k+1)+' · '+fmt(v);b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',k===caseId);
+ b.style.background='hsl('+(211-46*(v-lo)/(hi-lo))+' 64% '+(26+42*(v-lo)/(hi-lo))+'%)';b.onclick=()=>{caseId=k;draw();$('plot').children[k].focus({preventScroll:true})};return b}));
+ const x=data.inputs[caseId],c=data.corners[j],r=d.grid[caseId],g=r.grid[j];
+ $('detail').textContent='#'+(caseId+1)+' · '+r.total.toFixed(5)+' kg · '+(g.watts[i]/r.total/1000).toFixed(2)+' kW/kg';
+ $('params').textContent=l('Foil / bore / wick','箔厚／內徑／芯厚','箔厚／内径／芯厚','포일 / 내경 / 심지')+' × '+[x.h,x.a,x.wc].join(' / ')+' · k = '+(167*x.k).toFixed(1)+' W/(m·K) · '+l('Evaporation / contact','蒸發／接觸','蒸発／接触','증발 / 접촉')+' '+100*x.film+' / '+c.contact/1000+' kW/(m²·K) · K = '+(c.minor+x.minor)+' · '+l('Blockage (array / control)','遮蔽（複葉／對照）','遮蔽（複葉／対照）','차폐 (복엽 / 대조)')+' '+((c.shade+x.shade)*100).toFixed(1)+'% / '+(c.shade*100).toFixed(1)+'%';
+ $('body').innerHTML=names().map((n,k)=>'<tr class="'+(i===k?'on':'')+'"><td>'+n+'</td><td>'+(g.watts[k]/1000).toFixed(3)+'</td><td>'+(g.controls[f][k]/1000).toFixed(3)+'</td><td>'+fmt(g.watts[k]/g.controls[f][k])+'</td></tr>').join('');
+}
+$('save').onclick=()=>{
+ const spec=$('spec').value,f=$('foil').value;
+ const out=['spec,foil_um,variation_1based,corner_1based,environment,kg,array_W,control_W,ratio,k_W_mK,evap_W_m2K,contact_W_m2K,minor_K,array_shade,control_shade,foil_factor,bore_factor,wick_factor'];
+ data[spec].grid.forEach((r,k)=>r.grid.forEach((g,j)=>g.watts.forEach((q,i)=>{
+ const c=data.corners[j],x=data.inputs[k],b=g.controls[f][i];
+ out.push([spec,f,k+1,j+1,['deep','eclipse','sun','aged'][i],r.total,q,b,q/b,167*x.k,100000*x.film,c.contact,c.minor+x.minor,c.shade+x.shade,c.shade,x.h,x.a,x.wc].join(','))})));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='BioRad-'+spec+'-'+f+'um.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('language').onchange=()=>{setup();draw()};$('worst').onclick=()=>draw(true);
+for(const k of ['spec','foil','env','corner'])$(k).onchange=()=>draw(k==='spec'||k==='foil');
+setup();draw(true);
+</script></html>

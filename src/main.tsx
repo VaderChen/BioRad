@@ -256,6 +256,24 @@ function App() {
 						<div>
 							<h1>{math ? tabs[i][1] : t[2]}</h1>
 							<p>{math ? tabs[i][2] : t[33]}</p>
+							<a
+								id="spine-link"
+								href={`./spine.html?lang=${lang}`}
+								style={{
+									display: "inline-flex",
+									color: "var(--mint)",
+									marginTop: 8,
+								}}
+							>
+								{
+									[
+										"104 panels · 8,192 cases ↗",
+										"104 片陣列 · 8,192 組驗算 ↗",
+										"104 枚 · 8,192 件の結果 ↗",
+										"패널 104개 · 8,192개 결과 ↗",
+									][i]
+								}
+							</a>
 						</div>
 						<button type="button" disabled={!r} onClick={download}>
 							<Download />
